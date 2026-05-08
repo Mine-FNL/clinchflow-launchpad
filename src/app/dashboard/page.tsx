@@ -9,19 +9,82 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/supabase/queries";
 
-const quickStats = [
-  { label: "Apps", value: "—", href: "/dashboard/apps", icon: Squircle },
-  { label: "Contacts", value: "—", href: "/dashboard/contacts", icon: UserRound },
-  { label: "Active campaigns", value: "—", href: "/dashboard/campaigns", icon: Mail },
-  { label: "Onboarding flows", value: "—", href: "/dashboard/onboarding", icon: Workflow },
-];
+async function getCounts(orgId: string) {
+  const supabase = await createClient();
 
-export default function DashboardOverviewPage() {
+  const [apps, contacts, campaigns, flows] = await Promise.all([
+    supabase
+      .from("apps")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId),
+    supabase
+      .from("contacts")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId),
+    supabase
+      .from("campaigns")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId)
+      .eq("status", "active"),
+    supabase
+      .from("onboarding_flows")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", orgId),
+  ]);
+
+  return {
+    apps: apps.count ?? 0,
+    contacts: contacts.count ?? 0,
+    campaigns: campaigns.count ?? 0,
+    flows: flows.count ?? 0,
+  };
+}
+
+export default async function DashboardOverviewPage() {
+  const org = await getCurrentOrg();
+
+  if (!org) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Workspace not found</CardTitle>
+          <CardDescription>
+            We couldn&apos;t load a workspace for your account. This usually means the signup
+            trigger hasn&apos;t been applied yet — run the migrations in{" "}
+            <code className="rounded bg-muted px-1">supabase/migrations</code> against your project.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  const counts = await getCounts(org.id);
+
+  const quickStats = [
+    { label: "Apps", value: counts.apps, href: "/dashboard/apps", icon: Squircle },
+    { label: "Contacts", value: counts.contacts, href: "/dashboard/contacts", icon: UserRound },
+    {
+      label: "Active campaigns",
+      value: counts.campaigns,
+      href: "/dashboard/campaigns",
+      icon: Mail,
+    },
+    {
+      label: "Onboarding flows",
+      value: counts.flows,
+      href: "/dashboard/onboarding",
+      icon: Workflow,
+    },
+  ];
+
   return (
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
+          <p className="text-sm font-medium text-muted-foreground">{org.name}</p>
           <h1 className="text-3xl font-bold tracking-tight">Overview</h1>
           <p className="mt-1 text-muted-foreground">
             Welcome to your launchpad. Configure your first app to start running outreach and

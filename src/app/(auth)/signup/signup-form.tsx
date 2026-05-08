@@ -14,11 +14,13 @@ export function SignupForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setInfo(null);
 
     startTransition(async () => {
       const supabase = createClient();
@@ -35,9 +37,12 @@ export function SignupForm() {
         return;
       }
 
-      // If the project requires email confirmation, no session is returned. Tell the user.
+      // The on_auth_user_created trigger has now created the org + owner membership.
+      // If the project requires email confirmation, we have no session yet.
       if (!data.session) {
-        setError("Check your email to confirm your account, then sign in.");
+        setInfo(
+          `Workspace "${orgName}" is ready. Check your email to confirm your account, then sign in.`,
+        );
         return;
       }
 
@@ -82,6 +87,9 @@ export function SignupForm() {
         />
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {info ? (
+        <p className="rounded-md bg-primary/10 px-3 py-2 text-sm text-primary">{info}</p>
+      ) : null}
       <Button type="submit" className="w-full" disabled={pending}>
         {pending ? "Creating workspace…" : "Create workspace"}
       </Button>

@@ -124,11 +124,20 @@ RLS policies use the `is_org_member(uuid)` and `is_org_admin(uuid)` helpers — 
 | `npm run format:check`| Prettier check (used in CI)                  |
 | `npm run db:types`    | Regenerate Supabase TypeScript types         |
 
+## Signup → workspace
+
+The signup form passes a `pending_org_name` to Supabase auth metadata. The `on_auth_user_created` trigger (migration `20260508000002_user_signup_trigger.sql`) reads that name on every new `auth.users` insert and creates:
+
+1. an `organizations` row with a slugified, collision-safe slug, and
+2. an `organization_members` row with `role = 'owner'` for the new user.
+
+OAuth or password sign-ups without metadata fall back to the email local-part as the workspace name. The dashboard layout calls `getCurrentOrg()` (`src/lib/supabase/queries.ts`) to surface that workspace in the nav and overview.
+
 ## Next steps
 
-This scaffold is the foundation. Open follow-ups before this is production-ready:
+Open follow-ups before this is production-ready:
 
-- Wire workspace creation to a server action that inserts an `organizations` row + `organization_members` row on signup (currently the form only stores the workspace name on the user metadata)
 - Build the campaign sequencer / scheduler (cron or Supabase Edge Function) using `src/lib/email/send.ts`
 - Add CRUD UIs for apps, contacts (CSV import), campaigns, and onboarding flows
+- Workspace switcher / settings page (rename, invite teammates) once a user belongs to multiple orgs
 - Public onboarding viewer that an embedded app can deep-link a contact into

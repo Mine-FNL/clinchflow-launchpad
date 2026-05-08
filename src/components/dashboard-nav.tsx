@@ -16,7 +16,13 @@ const items = [
   { href: "/dashboard/onboarding", label: "Onboarding", icon: Workflow },
 ] as const;
 
-export function DashboardNav({ userEmail }: { userEmail: string | null }) {
+export function DashboardNav({
+  userEmail,
+  orgName,
+}: {
+  userEmail: string | null;
+  orgName: string | null;
+}) {
   const pathname = usePathname();
 
   async function signOut() {
@@ -27,9 +33,14 @@ export function DashboardNav({ userEmail }: { userEmail: string | null }) {
 
   return (
     <aside className="flex w-64 flex-col border-r bg-card">
-      <div className="flex h-16 items-center gap-2 border-b px-6 font-semibold">
-        <Rocket className="h-5 w-5 text-primary" />
-        <span>Launchpad</span>
+      <div className="flex h-16 flex-col justify-center gap-0.5 border-b px-6">
+        <div className="flex items-center gap-2 font-semibold">
+          <Rocket className="h-5 w-5 text-primary" />
+          <span>Launchpad</span>
+        </div>
+        {orgName ? (
+          <span className="truncate pl-7 text-xs text-muted-foreground">{orgName}</span>
+        ) : null}
       </div>
       <nav className="flex-1 space-y-1 p-3">
         {items.map((item) => {
