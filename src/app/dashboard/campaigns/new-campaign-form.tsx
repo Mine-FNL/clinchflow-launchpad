@@ -102,7 +102,9 @@ export function NewCampaignForm({ apps }: { apps: AppOption[] }) {
         />
         <p className="text-xs text-muted-foreground">
           Tokens: <code>{"{{first_name}}"}</code>, <code>{"{{last_name}}"}</code>,{" "}
-          <code>{"{{email}}"}</code>, <code>{"{{company}}"}</code>.
+          <code>{"{{email}}"}</code>, <code>{"{{company}}"}</code>. A compliant footer with your
+          workspace mailing address and a per-contact unsubscribe link is appended automatically —
+          don&apos;t add your own.
         </p>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

@@ -15,12 +15,19 @@ export default function LoginPage() {
         <Suspense fallback={<div className="h-48" />}>
           <LoginForm />
         </Suspense>
-        <p className="text-center text-sm text-muted-foreground">
-          New here?{" "}
-          <Link href="/signup" className="font-medium text-primary hover:underline">
-            Create an account
-          </Link>
-        </p>
+        <div className="space-y-1 text-center text-sm text-muted-foreground">
+          <p>
+            <Link href="/forgot-password" className="font-medium text-primary hover:underline">
+              Forgot your password?
+            </Link>
+          </p>
+          <p>
+            New here?{" "}
+            <Link href="/signup" className="font-medium text-primary hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </div>
       </CardContent>
     </Card>
   );

@@ -1,32 +1,28 @@
 "use client";
 
-import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { deleteFlow } from "../actions";
 
 export function DeleteFlowButton({ flowId, flowName }: { flowId: string; flowName: string }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
 
-  function handleClick() {
-    if (!confirm(`Delete "${flowName}"? Steps and contact progress will be removed.`)) return;
+  async function handleConfirm() {
     const formData = new FormData();
     formData.set("id", flowId);
-    startTransition(async () => {
-      const result = await deleteFlow(formData);
-      if (!result.ok) {
-        alert(result.error ?? "Couldn't delete flow.");
-        return;
-      }
-      router.push("/dashboard/onboarding");
-    });
+    const result = await deleteFlow(formData);
+    if (result.ok) router.push("/dashboard/onboarding");
+    return result;
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={handleClick} disabled={pending}>
-      {pending ? "…" : "Delete flow"}
-    </Button>
+    <ConfirmButton
+      label="Delete flow"
+      confirmLabel={`Confirm delete ${flowName}?`}
+      pendingLabel="Deleting…"
+      variant="outline"
+      onConfirm={handleConfirm}
+    />
   );
 }

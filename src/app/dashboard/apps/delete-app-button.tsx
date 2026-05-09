@@ -1,36 +1,27 @@
 "use client";
 
-import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { deleteApp } from "./actions";
 
 export function DeleteAppButton({ appId, appName }: { appId: string; appName: string }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
 
-  function handleClick() {
-    if (
-      !confirm(`Delete "${appName}"? This removes its contacts, campaigns, and onboarding flows.`)
-    ) {
-      return;
-    }
+  async function handleConfirm() {
     const formData = new FormData();
     formData.set("id", appId);
-    startTransition(async () => {
-      const result = await deleteApp(formData);
-      if (!result.ok) {
-        alert(result.error ?? "Couldn't delete app.");
-        return;
-      }
-      router.refresh();
-    });
+    const result = await deleteApp(formData);
+    if (result.ok) router.refresh();
+    return result;
   }
 
   return (
-    <Button variant="ghost" size="sm" onClick={handleClick} disabled={pending}>
-      {pending ? "Deleting…" : "Delete"}
-    </Button>
+    <ConfirmButton
+      label="Delete"
+      confirmLabel={`Delete ${appName}?`}
+      pendingLabel="Deleting…"
+      onConfirm={handleConfirm}
+    />
   );
 }

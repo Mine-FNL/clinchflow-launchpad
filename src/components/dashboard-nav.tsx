@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Mail, Rocket, Squircle, UserRound, Workflow } from "lucide-react";
+import {
+  LayoutDashboard,
+  Mail,
+  Rocket,
+  Settings,
+  Squircle,
+  UserRound,
+  Workflow,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -14,6 +22,7 @@ const items = [
   { href: "/dashboard/contacts", label: "Contacts", icon: UserRound },
   { href: "/dashboard/campaigns", label: "Campaigns", icon: Mail },
   { href: "/dashboard/onboarding", label: "Onboarding", icon: Workflow },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export function DashboardNav({

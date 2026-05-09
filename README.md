@@ -40,6 +40,18 @@ A multi-tenant Next.js app that combines:
   (`delivered`, `opened`, `clicked`, `bounced`, `complained`, `failed`) are
   recorded in `email_events` and a trigger advances `messages.status` +
   `contacts.status`
+- Workspace settings (`/dashboard/settings`): rename, mailing address, support
+  email — required before any campaign send
+- Compliant outreach: every campaign email auto-appends a footer with the
+  workspace mailing address, support email, and a per-contact unsubscribe link
+  (`/u/[token]`). Contacts with status `unsubscribed` or `bounced` are skipped
+  on every send. Mailing address is required (CAN-SPAM, GDPR Art. 21).
+- Password reset: `/forgot-password` issues a Supabase recovery link;
+  `/reset-password` lets the user set a new password after the callback
+  exchange.
+- Trust polish: branded `not-found.tsx`, two-click `ConfirmButton` for
+  destructive actions (no native `confirm`/`alert`), `/healthz` endpoint for
+  uptime monitors
 - Terms + Privacy template pages linked from the landing footer
 
 ## Getting started
@@ -228,21 +240,31 @@ If email confirmation is enabled, the link in the confirmation email will hit
 After the first deploy, walk through:
 
 1. Sign up — verify a confirmation email lands and clicking it logs you in.
-2. Create an app on `/dashboard/apps`.
-3. Import contacts via CSV on `/dashboard/contacts`.
-4. Create + send a campaign on `/dashboard/campaigns`. Check that
-   `messages.status` advances from `sent` → `delivered` → `opened` as Resend
-   posts events to the webhook.
-5. Create an onboarding flow, publish it, generate a `/o/[token]` link for a
+2. **Set workspace mailing address on `/dashboard/settings`.** Required before
+   any campaign send (CAN-SPAM / GDPR).
+3. Create an app on `/dashboard/apps`.
+4. Import contacts via CSV on `/dashboard/contacts`.
+5. Create + send a campaign on `/dashboard/campaigns`. Check that the email
+   includes a footer with the workspace mailing address and an
+   `/u/[token]` unsubscribe link. Click the link in an incognito tab and
+   confirm the contact is now `unsubscribed`. Check that `messages.status`
+   advances `sent` → `delivered` → `opened` as Resend posts events to the
+   webhook.
+6. Create an onboarding flow, publish it, generate a `/o/[token]` link for a
    contact, open the link in an incognito tab, and confirm the steps render
    and "Mark complete" persists.
+7. Sign out, click "Forgot your password?" on the login page, and walk
+   through the reset flow.
+8. Hit `/healthz` to confirm the uptime monitor target is live.
 
 ## Open follow-ups
 
 Things still missing for a polished product:
 
 - Multi-step / scheduled campaign sequencer (today's send is one-shot)
-- Workspace switcher + settings (rename, invite teammates) once a user belongs to multiple orgs
+- Per-campaign analytics dashboard (sent / delivered / opened / clicked / replied counts pulled from `email_events`)
+- Multi-user workspace management (invite teammates by email; today every user gets a fresh org)
 - Step reordering in onboarding flows (currently new steps append; no drag-handle yet)
-- Inbound reply ingestion (Resend's outbound webhook doesn't include replies)
+- Inbound reply ingestion (Resend's outbound webhook doesn't include replies — typically needs an inbound parse provider or IMAP poller)
 - Tests, error monitoring (Sentry), and rate limiting on auth endpoints
+- Replace the Terms + Privacy stubs with policies reviewed by your counsel
