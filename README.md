@@ -279,6 +279,12 @@ In Supabase → Authentication → URL Configuration, add:
 If email confirmation is enabled, the link in the confirmation email will hit
 `/auth/callback`, which exchanges the code for a session and forwards on.
 
+**Branded auth emails** (recommended): paste the templates from
+`supabase/email-templates/` into Authentication → Email Templates so the
+signup-confirm, magic-link, password-reset, and email-change messages match
+the rest of the brand. The README in that directory walks through the
+template variables Supabase exposes.
+
 ### 4. Deploy on Vercel
 
 1. Import the repo into Vercel.

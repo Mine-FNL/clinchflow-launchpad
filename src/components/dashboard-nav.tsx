@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { useToast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -167,9 +168,12 @@ export function DashboardNav({
           {userEmail ? (
             <p className="truncate px-3 pb-2 text-xs text-muted-foreground">{userEmail}</p>
           ) : null}
-          <Button variant="outline" size="sm" className="w-full" onClick={signOut}>
-            Sign out
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="flex-1" onClick={signOut}>
+              Sign out
+            </Button>
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
     </>
