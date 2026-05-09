@@ -83,7 +83,7 @@ export function DashboardNav({
       <header className="flex h-14 items-center justify-between border-b bg-card px-4 md:hidden">
         <div className="flex items-center gap-2 font-semibold">
           <Rocket className="h-5 w-5 text-primary" />
-          <span>Launchpad</span>
+          <span>BD AI</span>
         </div>
         <Button
           variant="ghost"
@@ -115,7 +115,7 @@ export function DashboardNav({
       >
         <div className="hidden h-16 items-center gap-2 border-b px-6 font-semibold md:flex">
           <Rocket className="h-5 w-5 text-primary" />
-          <span>Launchpad</span>
+          <span>BD AI</span>
         </div>
 
         {memberships.length > 0 ? (
