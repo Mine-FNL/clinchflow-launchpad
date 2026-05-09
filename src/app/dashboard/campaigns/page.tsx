@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mail } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
@@ -51,16 +52,21 @@ export default async function CampaignsPage() {
           ) : (
             <ul className="grid gap-3">
               {campaigns.map((campaign) => (
-                <li key={campaign.id} className="rounded-lg border bg-card p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="font-semibold">{campaign.name}</p>
-                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
-                      {campaign.status}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm capitalize text-muted-foreground">
-                    {campaign.channel} · {appNameById.get(campaign.app_id) ?? "—"}
-                  </p>
+                <li key={campaign.id}>
+                  <Link
+                    href={`/dashboard/campaigns/${campaign.id}`}
+                    className="block rounded-lg border bg-card p-5 transition-colors hover:border-primary/40"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-semibold">{campaign.name}</p>
+                      <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
+                        {campaign.status}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-sm capitalize text-muted-foreground">
+                      {campaign.channel} · {appNameById.get(campaign.app_id) ?? "—"}
+                    </p>
+                  </Link>
                 </li>
               ))}
             </ul>
