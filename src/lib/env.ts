@@ -51,3 +51,19 @@ export function getResendInboundWebhookSecret(): string | null {
 export function getCronSecret(): string | null {
   return process.env.CRON_SECRET ?? null;
 }
+
+export function getDiagnosticsToken(): string | null {
+  return process.env.DIAGNOSTICS_TOKEN ?? null;
+}
+
+// Best-effort version stamp surfaced by the diagnostics endpoint. Vercel
+// injects VERCEL_GIT_COMMIT_SHA at build time; we fall back to a marker so
+// the field is always present.
+export function getDeploymentVersion(): string {
+  return (
+    process.env.VERCEL_GIT_COMMIT_SHA ??
+    process.env.GIT_COMMIT_SHA ??
+    process.env.SOURCE_VERSION ??
+    "unknown"
+  );
+}
