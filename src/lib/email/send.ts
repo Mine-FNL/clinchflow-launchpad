@@ -1,5 +1,7 @@
-// Stub for outbound email. Wire to Resend / Postmark / SES when ready.
-// Today this only logs — campaign sender will call this once a provider is configured.
+// Outbound email via Resend. Wire delivery feedback through the
+// /api/webhooks/resend handler for full status tracking.
+
+import { getResendConfig } from "@/lib/env";
 
 export interface OutboundEmail {
   to: string;
@@ -17,16 +19,15 @@ export interface SendResult {
 }
 
 export async function sendEmail(email: OutboundEmail): Promise<SendResult> {
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-
-  if (!apiKey || !from) {
+  const resend = getResendConfig();
+  if (!resend) {
     console.warn("[email] RESEND_API_KEY / RESEND_FROM_EMAIL not configured. Skipping send.", {
       to: email.to,
       subject: email.subject,
     });
     return { ok: false, error: "email_provider_not_configured" };
   }
+  const { apiKey, from } = resend;
 
   try {
     const response = await fetch("https://api.resend.com/emails", {

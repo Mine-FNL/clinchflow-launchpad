@@ -91,9 +91,16 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t py-8">
-        <div className="container flex flex-col items-center justify-between gap-2 text-sm text-muted-foreground md:flex-row">
+        <div className="container flex flex-col items-center justify-between gap-3 text-sm text-muted-foreground md:flex-row">
           <p>&copy; {new Date().getFullYear()} Clinchflow.</p>
-          <p>Built for the Clinchflow app suite.</p>
+          <nav className="flex items-center gap-4">
+            <Link href="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
+          </nav>
         </div>
       </footer>
     </div>

@@ -31,6 +31,16 @@ A multi-tenant Next.js app that combines:
   `{{first_name}}` / `{{last_name}}` / `{{email}}` / `{{company}}` tokens, the
   action creates the campaign + step, enrolls matching contacts, sends via
   Resend, and records every message + flips contact status to `contacted`
+- Onboarding flows: create flows scoped to an app, add ordered steps (checklist
+  items, tasks, CTAs, surveys, welcome emails), publish toggle
+- Public onboarding viewer at `/o/[token]`: per-contact tokens minted on demand,
+  no auth required; contacts mark steps complete and progress is written to
+  `onboarding_progress`
+- Resend webhook at `/api/webhooks/resend`: signature-verified events
+  (`delivered`, `opened`, `clicked`, `bounced`, `complained`, `failed`) are
+  recorded in `email_events` and a trigger advances `messages.status` +
+  `contacts.status`
+- Terms + Privacy template pages linked from the landing footer
 
 ## Getting started
 
@@ -48,15 +58,26 @@ Copy `.env.example` to `.env.local` and fill in your Supabase project values:
 cp .env.example .env.local
 ```
 
-Required:
+Required for the dashboard:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
-Optional (for outbound email):
+Required for the public onboarding viewer (`/o/[token]`) and the Resend webhook:
+
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only — never ship to the browser)
+
+Required for outbound email:
 
 - `RESEND_API_KEY`
 - `RESEND_FROM_EMAIL`
+- `RESEND_WEBHOOK_SECRET` (the `whsec_…` secret shown when you create the webhook in Resend)
+
+Optional:
+
+- `NEXT_PUBLIC_APP_URL` — base URL used when generating shareable
+  `/o/[token]` links. Defaults to `http://localhost:3000` in dev; set to your
+  production URL in deployment.
 
 ### 3. Apply the database schema
 
@@ -84,25 +105,31 @@ npm run dev
 ```
 src/
 ├── app/
-│   ├── (auth)/             # login + signup
-│   ├── dashboard/          # protected workspace
+│   ├── (auth)/                    # login + signup
+│   ├── (legal)/                   # /terms + /privacy
+│   ├── api/webhooks/resend/       # Resend webhook handler
+│   ├── auth/callback/             # Supabase email-confirmation exchange
+│   ├── dashboard/                 # protected workspace
 │   │   ├── apps/
 │   │   ├── contacts/
 │   │   ├── campaigns/
-│   │   └── onboarding/
+│   │   └── onboarding/[flowId]/   # step editor + share link panel
+│   ├── o/[token]/                 # public onboarding viewer
 │   ├── layout.tsx
-│   └── page.tsx            # marketing landing
-├── components/             # UI primitives + shared components
+│   └── page.tsx                   # marketing landing
+├── components/                    # UI primitives + shared components
 ├── lib/
-│   ├── supabase/           # browser, server, middleware clients
-│   ├── email/              # outbound email (Resend stub)
-│   └── utils.ts
-└── proxy.ts                # session refresh + route protection (Next 16)
+│   ├── env.ts                     # env-var helpers (fail-fast)
+│   ├── supabase/                  # browser, server, admin (service role) clients
+│   └── email/                     # outbound email via Resend
+└── proxy.ts                       # session refresh + route protection (Next 16)
 
 supabase/
 ├── config.toml
 └── migrations/
-    └── 20260508000001_initial_schema.sql
+    ├── 20260508000001_initial_schema.sql
+    ├── 20260508000002_user_signup_trigger.sql
+    └── 20260509000001_gtm_tokens_and_email_events.sql
 ```
 
 ## Data model
@@ -147,13 +174,75 @@ The signup form passes a `pending_org_name` to Supabase auth metadata. The `on_a
 
 OAuth or password sign-ups without metadata fall back to the email local-part as the workspace name. The dashboard layout calls `getCurrentOrg()` (`src/lib/supabase/queries.ts`) to surface that workspace in the nav and overview.
 
-## Next steps
+## Going live
 
-Open follow-ups before this is fully production-ready:
+End-to-end deploy on Vercel + Supabase + Resend.
 
-- Multi-step campaign sequencer / scheduler (cron or Supabase Edge Function) — today's send is one-shot from a server action
-- CRUD UIs for onboarding flows + steps (only the list view exists)
-- Workspace switcher + settings page (rename, invite teammates) once a user belongs to multiple orgs
-- Public onboarding viewer so embedded apps can deep-link a contact into a flow
-- Reply / bounce ingestion — a Resend webhook handler that updates `messages.status` and `contacts.status`
+### 1. Provision Supabase
+
+1. Create a Supabase project. Note the project URL, anon key, and service role
+   key.
+2. Apply migrations:
+
+   ```bash
+   supabase link --project-ref <ref>
+   supabase db push
+   ```
+
+3. (Optional but recommended) regenerate typed clients:
+
+   ```bash
+   npm run db:types
+   ```
+
+### 2. Provision Resend
+
+1. Add and verify your sending domain in Resend.
+2. Create an API key. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL`.
+3. Add a webhook pointing at `https://<your-domain>/api/webhooks/resend`. Subscribe
+   to `email.sent`, `email.delivered`, `email.opened`, `email.clicked`,
+   `email.bounced`, `email.complained`, `email.failed`. Copy the signing secret
+   (`whsec_…`) into `RESEND_WEBHOOK_SECRET`.
+
+### 3. Configure Supabase Auth redirect URLs
+
+In Supabase → Authentication → URL Configuration, add:
+
+- Site URL: `https://<your-domain>`
+- Redirect URLs: `https://<your-domain>/auth/callback`
+
+If email confirmation is enabled, the link in the confirmation email will hit
+`/auth/callback`, which exchanges the code for a session and forwards on.
+
+### 4. Deploy on Vercel
+
+1. Import the repo into Vercel.
+2. Add the env vars from `.env.example` in Project Settings → Environment
+   Variables. Pay attention: `SUPABASE_SERVICE_ROLE_KEY` and
+   `RESEND_WEBHOOK_SECRET` must NOT have the `NEXT_PUBLIC_` prefix.
+3. Trigger a deploy. The CI workflow already runs `format:check`, `lint`,
+   `typecheck`, and `build` on every PR.
+
+### 5. Smoke-test
+
+After the first deploy, walk through:
+
+1. Sign up — verify a confirmation email lands and clicking it logs you in.
+2. Create an app on `/dashboard/apps`.
+3. Import contacts via CSV on `/dashboard/contacts`.
+4. Create + send a campaign on `/dashboard/campaigns`. Check that
+   `messages.status` advances from `sent` → `delivered` → `opened` as Resend
+   posts events to the webhook.
+5. Create an onboarding flow, publish it, generate a `/o/[token]` link for a
+   contact, open the link in an incognito tab, and confirm the steps render
+   and "Mark complete" persists.
+
+## Open follow-ups
+
+Things still missing for a polished product:
+
+- Multi-step / scheduled campaign sequencer (today's send is one-shot)
+- Workspace switcher + settings (rename, invite teammates) once a user belongs to multiple orgs
+- Step reordering in onboarding flows (currently new steps append; no drag-handle yet)
+- Inbound reply ingestion (Resend's outbound webhook doesn't include replies)
 - Tests, error monitoring (Sentry), and rate limiting on auth endpoints
