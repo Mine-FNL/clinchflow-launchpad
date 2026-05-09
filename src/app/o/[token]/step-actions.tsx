@@ -5,16 +5,28 @@ import { useTransition } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { markStep } from "./actions";
 
+interface Labels {
+  markComplete: string;
+  markIncomplete: string;
+}
+
 interface Props {
   token: string;
   stepId: string;
   state: "pending" | "in_progress" | "completed" | "skipped";
   ctaLabel: string | null;
   ctaUrl: string | null;
+  labels?: Labels;
 }
 
-export function StepActions({ token, stepId, state, ctaLabel, ctaUrl }: Props) {
+const DEFAULTS: Labels = {
+  markComplete: "Mark complete",
+  markIncomplete: "Mark incomplete",
+};
+
+export function StepActions({ token, stepId, state, ctaLabel, ctaUrl, labels }: Props) {
   const [pending, startTransition] = useTransition();
+  const l = labels ?? DEFAULTS;
 
   function update(nextState: "completed" | "pending") {
     const formData = new FormData();
@@ -46,7 +58,7 @@ export function StepActions({ token, stepId, state, ctaLabel, ctaUrl }: Props) {
         onClick={() => update(isComplete ? "pending" : "completed")}
         disabled={pending}
       >
-        {pending ? "…" : isComplete ? "Mark incomplete" : "Mark complete"}
+        {pending ? "…" : isComplete ? l.markIncomplete : l.markComplete}
       </Button>
     </div>
   );

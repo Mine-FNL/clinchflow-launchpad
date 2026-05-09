@@ -34,9 +34,62 @@ export function textToHtmlParagraphs(text: string): string {
     .join("");
 }
 
+/**
+ * Wraps a body of HTML in a branded email shell so outbound emails read as
+ * something a human composed inside a tool, not a raw `<p>` dump from a
+ * server. Plain-text version stays as-is — text-only clients aren't trying
+ * to look pretty.
+ *
+ * The shell is deliberately minimal: a workspace-name header, a soft border
+ * around the body, the supplied footer below an `<hr>`. No external assets,
+ * no remote fonts, all inline styles so it survives Gmail's sanitizer.
+ */
+export function wrapEmailHtml(args: {
+  bodyHtml: string;
+  footerHtml: string;
+  brandLine: string;
+  accent?: string;
+}): string {
+  const { bodyHtml, footerHtml, brandLine, accent = "#7c3aed" } = args;
+  const escapedBrand = escapeHtml(brandLine);
+  return `
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;padding:24px;background:#f6f5fb;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto">
+      <tr>
+        <td style="padding:0 4px 12px 4px;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${escapeHtml(accent)}">
+          ${escapedBrand}
+        </td>
+      </tr>
+      <tr>
+        <td style="background:#ffffff;border:1px solid #e5e7eb;border-radius:10px;padding:24px;font-size:15px;line-height:1.55;color:#0f172a">
+          ${bodyHtml}
+          ${footerHtml}
+        </td>
+      </tr>
+      <tr>
+        <td style="padding:12px 4px 0 4px;font-size:11px;color:#94a3b8">
+          Sent with Clinchflow.
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`.trim();
+}
+
+/**
+ * Compliance footer attached to every outbound email.
+ *
+ * For commercial campaign sends pass `unsubscribeUrl` so we satisfy CAN-SPAM
+ * §316.5 / GDPR Art. 21. For transactional notices (invites, password
+ * resets) pass `null` — the address block + support line still ship, the
+ * unsubscribe link is omitted because the recipient isn't a marketing
+ * contact.
+ */
 export function buildCompliantFooter(
   org: OrgFooterContext,
-  unsubscribeUrl: string,
+  unsubscribeUrl: string | null,
 ): { text: string; html: string } {
   const supportLine = org.supportEmail ? `Reply or email ${org.supportEmail}.` : "";
   const text = [
@@ -45,7 +98,7 @@ export function buildCompliantFooter(
     org.name,
     org.mailingAddress,
     supportLine,
-    `Unsubscribe: ${unsubscribeUrl}`,
+    unsubscribeUrl ? `Unsubscribe: ${unsubscribeUrl}` : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -61,10 +114,11 @@ export function buildCompliantFooter(
           : ""
       }
     </p>
-    <p style="color:#6b7280;font-size:12px;line-height:1.5">
-      Don't want these emails?
-      <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a>.
-    </p>
+    ${
+      unsubscribeUrl
+        ? `<p style="color:#6b7280;font-size:12px;line-height:1.5">Don't want these emails? <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a>.</p>`
+        : ""
+    }
   `.trim();
 
   return { text, html };

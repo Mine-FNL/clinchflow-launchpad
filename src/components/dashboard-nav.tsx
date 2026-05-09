@@ -4,6 +4,7 @@ import { useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Inbox,
   LayoutDashboard,
   Mail,
   Rocket,
@@ -23,6 +24,7 @@ const items = [
   { href: "/dashboard/apps", label: "Apps", icon: Squircle },
   { href: "/dashboard/contacts", label: "Contacts", icon: UserRound },
   { href: "/dashboard/campaigns", label: "Campaigns", icon: Mail },
+  { href: "/dashboard/inbox", label: "Inbox", icon: Inbox },
   { href: "/dashboard/onboarding", label: "Onboarding", icon: Workflow },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ] as const;

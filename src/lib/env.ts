@@ -26,11 +26,18 @@ export function getAppUrl(): string {
   return process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 }
 
-export function getResendConfig(): { apiKey: string; from: string } | null {
+export interface ResendConfig {
+  apiKey: string;
+  from: string;
+  fromName: string | null;
+}
+
+export function getResendConfig(): ResendConfig | null {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.RESEND_FROM_EMAIL;
   if (!apiKey || !from) return null;
-  return { apiKey, from };
+  const fromName = process.env.RESEND_FROM_NAME?.trim() || null;
+  return { apiKey, from, fromName };
 }
 
 export function getResendWebhookSecret(): string | null {

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
 import { sendEmail } from "@/lib/email/send";
+import { buildCompliantFooter, wrapEmailHtml, type OrgFooterContext } from "@/lib/email/render";
 import { getAppUrl } from "@/lib/env";
 
 export interface SettingsActionResult {
@@ -103,27 +104,61 @@ export async function createInvite(formData: FormData): Promise<InviteCreateResu
   let emailSent = false;
 
   if (email && process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL) {
+    // Pull the org's compliance fields so the invite email matches the
+    // outbound campaign style (branded shell + address footer). Mailing
+    // address may be null on a brand-new workspace; we still ship the email,
+    // we just send it without an address line in the footer.
+    const { data: orgRow } = await supabase
+      .from("organizations")
+      .select("name, mailing_address, support_email")
+      .eq("id", org.id)
+      .maybeSingle();
+
     const inviterEmail = user.email ?? "a teammate";
     const subjectLine = `You're invited to ${org.name} on Clinchflow`;
-    const text = [
+
+    const bodyText = [
       `${inviterEmail} invited you to ${org.name} on Clinchflow.`,
       "",
       `Accept the invite: ${inviteUrl}`,
       "",
       "If you weren't expecting this, you can ignore the email.",
     ].join("\n");
-    const html = `
-      <p>${inviterEmail} invited you to <strong>${escapeHtml(org.name)}</strong> on Clinchflow.</p>
-      <p><a href="${inviteUrl}" style="display:inline-block;background:#7c3aed;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Accept invite</a></p>
-      <p style="color:#6b7280;font-size:12px">If the button doesn't work, paste this link: <br/>${escapeHtml(inviteUrl)}</p>
+
+    const footerCtx: OrgFooterContext = {
+      name: orgRow?.name ?? org.name,
+      mailingAddress: orgRow?.mailing_address ?? "",
+      supportEmail: orgRow?.support_email ?? null,
+    };
+    const footer = footerCtx.mailingAddress
+      ? buildCompliantFooter(footerCtx, null)
+      : { text: "", html: "" };
+
+    const bodyHtml = `
+      <p>${escapeHtml(inviterEmail)} invited you to <strong>${escapeHtml(org.name)}</strong> on Clinchflow.</p>
+      <p style="margin:20px 0">
+        <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:#7c3aed;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Accept invite</a>
+      </p>
+      <p style="color:#6b7280;font-size:12px">
+        If the button doesn't work, paste this link into your browser:<br/>
+        <a href="${escapeHtml(inviteUrl)}" style="color:#6b7280">${escapeHtml(inviteUrl)}</a>
+      </p>
       <p style="color:#6b7280;font-size:12px">Didn't expect this? You can safely ignore the email.</p>
     `;
+
+    const html = wrapEmailHtml({
+      bodyHtml,
+      footerHtml: footer.html,
+      brandLine: org.name,
+    });
+    const text = `${bodyText}\n${footer.text}`;
 
     const result = await sendEmail({
       to: email,
       subject: subjectLine,
       html,
       text,
+      replyTo: orgRow?.support_email ?? user.email ?? undefined,
     });
     emailSent = result.ok;
   }

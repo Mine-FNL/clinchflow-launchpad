@@ -42,6 +42,23 @@ interface MessageRow {
   contacts: { email: string | null } | { email: string | null }[] | null;
 }
 
+interface ReplyRow {
+  id: string;
+  subject: string | null;
+  body: string | null;
+  sent_at: string | null;
+  contact_id: string;
+  contacts:
+    | { email: string | null; first_name: string | null; last_name: string | null }
+    | { email: string | null; first_name: string | null; last_name: string | null }[]
+    | null;
+}
+
+function unwrapContact<T>(value: T | T[] | null | undefined): T | null {
+  if (value == null) return null;
+  return Array.isArray(value) ? (value[0] ?? null) : value;
+}
+
 const COUNTING_STATUSES = ["sent", "delivered", "opened", "clicked", "replied"];
 
 export default async function CampaignDetailPage({
@@ -63,27 +80,39 @@ export default async function CampaignDetailPage({
 
   if (!campaign) notFound();
 
-  const [{ data: steps }, { count: enrolledCount }, { data: statusRows }, { data: messages }] =
-    await Promise.all([
-      supabase
-        .from("campaign_steps")
-        .select("id, step_order, delay_hours, subject, body")
-        .eq("campaign_id", campaign.id)
-        .order("step_order", { ascending: true }),
-      supabase
-        .from("campaign_enrollments")
-        .select("id", { count: "exact", head: true })
-        .eq("campaign_id", campaign.id),
-      supabase.from("messages").select("status").eq("campaign_id", campaign.id),
-      supabase
-        .from("messages")
-        .select(
-          "id, status, subject, sent_at, delivered_at, opened_at, replied_at, contact_id, contacts(email)",
-        )
-        .eq("campaign_id", campaign.id)
-        .order("sent_at", { ascending: false, nullsFirst: false })
-        .limit(50),
-    ]);
+  const [
+    { data: steps },
+    { count: enrolledCount },
+    { data: statusRows },
+    { data: messages },
+    { data: replies },
+  ] = await Promise.all([
+    supabase
+      .from("campaign_steps")
+      .select("id, step_order, delay_hours, subject, body")
+      .eq("campaign_id", campaign.id)
+      .order("step_order", { ascending: true }),
+    supabase
+      .from("campaign_enrollments")
+      .select("id", { count: "exact", head: true })
+      .eq("campaign_id", campaign.id),
+    supabase.from("messages").select("status").eq("campaign_id", campaign.id),
+    supabase
+      .from("messages")
+      .select(
+        "id, status, subject, sent_at, delivered_at, opened_at, replied_at, contact_id, contacts(email)",
+      )
+      .eq("campaign_id", campaign.id)
+      .order("sent_at", { ascending: false, nullsFirst: false })
+      .limit(50),
+    supabase
+      .from("messages")
+      .select("id, subject, body, sent_at, contact_id, contacts(email, first_name, last_name)")
+      .eq("campaign_id", campaign.id)
+      .eq("direction", "inbound")
+      .order("sent_at", { ascending: false, nullsFirst: false })
+      .limit(25),
+  ]);
 
   const statusCount = new Map<string, number>();
   for (const row of statusRows ?? []) {
@@ -118,6 +147,7 @@ export default async function CampaignDetailPage({
 
   const stepRows = (steps ?? []) as StepRow[];
   const messageRows = (messages ?? []) as MessageRow[];
+  const replyRows = (replies ?? []) as ReplyRow[];
   const canEditSteps = campaign.status === "draft" || campaign.status === "paused";
 
   return (
@@ -231,6 +261,49 @@ export default async function CampaignDetailPage({
             {canEditSteps ? <AddStepForm campaignId={campaign.id} /> : null}
           </CardContent>
         </Card>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold">Replies</h2>
+        <p className="text-sm text-muted-foreground">
+          Inbound messages from contacts in this campaign. Replying pauses their sequence
+          automatically.
+        </p>
+        <div className="mt-3 space-y-3">
+          {replyRows.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                No replies yet. They&apos;ll appear here as soon as Resend Inbound delivers them.
+              </CardContent>
+            </Card>
+          ) : (
+            replyRows.map((reply) => {
+              const contact = unwrapContact(reply.contacts);
+              const fullName = contact
+                ? [contact.first_name, contact.last_name].filter(Boolean).join(" ")
+                : "";
+              const sender = fullName
+                ? `${fullName} <${contact?.email ?? "?"}>`
+                : (contact?.email ?? "Unknown sender");
+              return (
+                <Card key={reply.id}>
+                  <CardHeader className="pb-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <CardTitle className="text-base">{reply.subject ?? "(no subject)"}</CardTitle>
+                      <span className="text-xs text-muted-foreground">
+                        {reply.sent_at ? formatDate(reply.sent_at) : "—"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{sender}</p>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="whitespace-pre-line text-sm">{reply.body ?? "(empty body)"}</p>
+                  </CardContent>
+                </Card>
+              );
+            })
+          )}
+        </div>
       </div>
 
       <div>

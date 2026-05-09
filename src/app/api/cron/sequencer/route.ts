@@ -6,6 +6,7 @@ import {
   buildCompliantFooter,
   renderTemplate,
   textToHtmlParagraphs,
+  wrapEmailHtml,
   type OrgFooterContext,
 } from "@/lib/email/render";
 import { getAppUrl } from "@/lib/env";
@@ -222,7 +223,11 @@ async function handle(request: NextRequest) {
     const unsubscribeUrl = `${baseUrl}/u/${token}`;
     const footer = buildCompliantFooter(footerCtx, unsubscribeUrl);
     const fullText = `${renderedBody}\n${footer.text}`;
-    const fullHtml = `${textToHtmlParagraphs(renderedBody)}${footer.html}`;
+    const fullHtml = wrapEmailHtml({
+      bodyHtml: textToHtmlParagraphs(renderedBody),
+      footerHtml: footer.html,
+      brandLine: org.name,
+    });
 
     const result = await sendEmail({
       to: contact.email,
