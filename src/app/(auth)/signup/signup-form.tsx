@@ -1,15 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 
+function safeNext(value: string | null): string {
+  if (!value) return "/dashboard";
+  if (!value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  return value;
+}
+
 export function SignupForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = safeNext(searchParams.get("next"));
+  const isInviteFlow = next.startsWith("/invite/");
+
   const [orgName, setOrgName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,8 +38,10 @@ export function SignupForm() {
         email,
         password,
         options: {
-          data: { pending_org_name: orgName },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          // Always pass org name; the trigger uses it for the auto-created org
+          // even when the user is also accepting an invite.
+          data: { pending_org_name: orgName || email.split("@")[0] || "My workspace" },
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
         },
       });
 
@@ -38,16 +50,16 @@ export function SignupForm() {
         return;
       }
 
-      // The on_auth_user_created trigger has now created the org + owner membership.
-      // If the project requires email confirmation, we have no session yet.
       if (!data.session) {
         setInfo(
-          `Workspace "${orgName}" is ready. Check your email to confirm your account, then sign in.`,
+          isInviteFlow
+            ? "Account created. Check your email to confirm, then come back to this invite."
+            : `Workspace "${orgName}" is ready. Check your email to confirm your account, then sign in.`,
         );
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(next);
       router.refresh();
     });
   }
@@ -55,14 +67,20 @@ export function SignupForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="org">Workspace name</Label>
+        <Label htmlFor="org">{isInviteFlow ? "Personal workspace name" : "Workspace name"}</Label>
         <Input
           id="org"
-          required
-          placeholder="Acme Inc."
+          required={!isInviteFlow}
+          placeholder={isInviteFlow ? "Optional — used for your personal workspace" : "Acme Inc."}
           value={orgName}
           onChange={(event) => setOrgName(event.target.value)}
         />
+        {isInviteFlow ? (
+          <p className="text-xs text-muted-foreground">
+            You&apos;ll get a personal workspace too. After signup we&apos;ll take you back to the
+            invite so you can join the inviting workspace.
+          </p>
+        ) : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="email">Work email</Label>
@@ -92,7 +110,7 @@ export function SignupForm() {
         <p className="rounded-md bg-primary/10 px-3 py-2 text-sm text-primary">{info}</p>
       ) : null}
       <Button type="submit" className="w-full" disabled={pending}>
-        {pending ? "Creating workspace…" : "Create workspace"}
+        {pending ? "Creating account…" : isInviteFlow ? "Create account" : "Create workspace"}
       </Button>
     </form>
   );

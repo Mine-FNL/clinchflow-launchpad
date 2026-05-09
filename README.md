@@ -42,6 +42,10 @@ A multi-tenant Next.js app that combines:
   `contacts.status`
 - Workspace settings (`/dashboard/settings`): rename, mailing address, support
   email — required before any campaign send
+- Multi-user workspaces: invite teammates by email or open link, three roles
+  (owner / admin / member). Invites expire in 14 days, can be revoked, and are
+  email-pinned by default. Workspace switcher in the sidebar honors a cookie
+  so members of multiple orgs stay scoped to one at a time.
 - Compliant outreach: every campaign email auto-appends a footer with the
   workspace mailing address, support email, and a per-contact unsubscribe link
   (`/u/[token]`). Contacts with status `unsubscribed` or `bounced` are skipped
@@ -262,8 +266,6 @@ After the first deploy, walk through:
 Things still missing for a polished product:
 
 - Multi-step / scheduled campaign sequencer (today's send is one-shot)
-- Per-campaign analytics dashboard (sent / delivered / opened / clicked / replied counts pulled from `email_events`)
-- Multi-user workspace management (invite teammates by email; today every user gets a fresh org)
 - Step reordering in onboarding flows (currently new steps append; no drag-handle yet)
 - Inbound reply ingestion (Resend's outbound webhook doesn't include replies — typically needs an inbound parse provider or IMAP poller)
 - Tests, error monitoring (Sentry), and rate limiting on auth endpoints

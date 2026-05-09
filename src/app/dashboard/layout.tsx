@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import { DashboardNav } from "@/components/dashboard-nav";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentOrg } from "@/lib/supabase/queries";
+import { getCurrentOrg, listMemberships } from "@/lib/supabase/queries";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
@@ -14,11 +14,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/login");
   }
 
-  const org = await getCurrentOrg();
+  const [org, memberships] = await Promise.all([getCurrentOrg(), listMemberships()]);
 
   return (
     <div className="flex min-h-screen">
-      <DashboardNav userEmail={user.email ?? null} orgName={org?.name ?? null} />
+      <DashboardNav
+        userEmail={user.email ?? null}
+        currentOrgId={org?.id ?? null}
+        memberships={memberships.map((m) => ({ id: m.id, name: m.name }))}
+      />
       <main className="flex-1">
         <div className="container py-8">{children}</div>
       </main>

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 
 import { SignupForm } from "./signup-form";
@@ -13,7 +14,9 @@ export default function SignupPage() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <SignupForm />
+        <Suspense fallback={<div className="h-72" />}>
+          <SignupForm />
+        </Suspense>
         <p className="text-center text-sm text-muted-foreground">
           Already have an account?{" "}
           <Link href="/login" className="font-medium text-primary hover:underline">
