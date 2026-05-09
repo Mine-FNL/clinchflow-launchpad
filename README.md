@@ -304,6 +304,5 @@ After the first deploy, walk through:
 
 Things still missing for a polished product:
 
-- Step reordering in onboarding + campaign flows (currently new steps append; no drag-handle yet)
 - Rate limiting on auth endpoints
 - Replace the Terms + Privacy stubs with policies reviewed by your counsel

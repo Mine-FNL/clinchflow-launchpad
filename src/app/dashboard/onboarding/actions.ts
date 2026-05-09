@@ -174,6 +174,59 @@ export async function deleteStep(formData: FormData): Promise<OnboardingActionRe
   return { ok: true };
 }
 
+export async function moveStep(formData: FormData): Promise<OnboardingActionResult> {
+  const stepId = String(formData.get("id") ?? "");
+  const flowId = String(formData.get("flow_id") ?? "");
+  const direction = String(formData.get("direction") ?? "up");
+  if (!stepId || !flowId) return { ok: false, error: "Missing step or flow id." };
+  if (direction !== "up" && direction !== "down") {
+    return { ok: false, error: "Direction must be 'up' or 'down'." };
+  }
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+  if (!(await assertFlowBelongsToOrg(flowId, org.id))) {
+    return { ok: false, error: "Flow not found." };
+  }
+
+  const supabase = await createClient();
+  const { data: current } = await supabase
+    .from("onboarding_steps")
+    .select("id, step_order")
+    .eq("id", stepId)
+    .eq("flow_id", flowId)
+    .maybeSingle();
+  if (!current) return { ok: false, error: "Step not found." };
+
+  const order = (current as { step_order: number }).step_order;
+  const ascending = direction === "down";
+  const base = supabase.from("onboarding_steps").select("id, step_order").eq("flow_id", flowId);
+  const { data: neighbour } = ascending
+    ? await base
+        .gt("step_order", order)
+        .order("step_order", { ascending: true })
+        .limit(1)
+        .maybeSingle()
+    : await base
+        .lt("step_order", order)
+        .order("step_order", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+  if (!neighbour) {
+    return { ok: false, error: direction === "up" ? "Already first." : "Already last." };
+  }
+
+  const { error } = await supabase.rpc("swap_onboarding_steps", {
+    p_step_a: stepId,
+    p_step_b: (neighbour as { id: string }).id,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/dashboard/onboarding/${flowId}`);
+  return { ok: true };
+}
+
 // Mints (or reuses) the contact's onboarding_token so the dashboard can show
 // a shareable /o/[token] URL. The DB function also enforces org membership;
 // we double-check here so a missing match returns a clean error instead of a

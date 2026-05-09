@@ -8,6 +8,7 @@ import { getCurrentOrg } from "@/lib/supabase/queries";
 import { AddStepForm } from "./add-step-form";
 import { DeleteFlowButton } from "./delete-flow-button";
 import { DeleteStepButton } from "./delete-step-button";
+import { MoveStepButtons } from "./move-step-buttons";
 import { PublishToggle } from "./publish-toggle";
 import { ShareLinkPanel } from "./share-link-panel";
 
@@ -74,24 +75,32 @@ export default async function FlowDetailPage({ params }: { params: Promise<{ flo
               </CardContent>
             </Card>
           ) : (
-            (steps ?? []).map((step) => (
+            (steps ?? []).map((step, index, arr) => (
               <div key={step.id} className="rounded-lg border bg-card p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Step {step.step_order} · {step.kind.replace(/_/g, " ")}
-                    </p>
-                    <p className="mt-1 font-semibold">{step.title}</p>
-                    {step.body ? (
-                      <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
-                        {step.body}
+                  <div className="flex items-start gap-2">
+                    <MoveStepButtons
+                      stepId={step.id}
+                      flowId={flow.id}
+                      isFirst={index === 0}
+                      isLast={index === arr.length - 1}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Step {step.step_order} · {step.kind.replace(/_/g, " ")}
                       </p>
-                    ) : null}
-                    {step.cta_url ? (
-                      <p className="mt-2 text-xs text-primary">
-                        {step.cta_label ?? "CTA"} → {step.cta_url}
-                      </p>
-                    ) : null}
+                      <p className="mt-1 font-semibold">{step.title}</p>
+                      {step.body ? (
+                        <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                          {step.body}
+                        </p>
+                      ) : null}
+                      {step.cta_url ? (
+                        <p className="mt-2 text-xs text-primary">
+                          {step.cta_label ?? "CTA"} → {step.cta_url}
+                        </p>
+                      ) : null}
+                    </div>
                   </div>
                   <DeleteStepButton stepId={step.id} flowId={flow.id} />
                 </div>

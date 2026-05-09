@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/utils";
 import { AddStepForm } from "./add-step-form";
 import { CampaignControls } from "./campaign-controls";
 import { DeleteStepButton } from "./delete-step-button";
+import { MoveStepButtons } from "./move-step-buttons";
 
 interface CampaignRow {
   id: string;
@@ -179,18 +180,30 @@ export default async function CampaignDetailPage({
               </CardContent>
             </Card>
           ) : (
-            stepRows.map((step) => (
+            stepRows.map((step, index) => (
               <Card key={step.id}>
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                        Step {step.step_order}{" "}
-                        {step.delay_hours > 0
-                          ? `· wait ${step.delay_hours}h`
-                          : "· send immediately"}
-                      </p>
-                      <CardTitle className="text-base">{step.subject ?? "(no subject)"}</CardTitle>
+                    <div className="flex items-start gap-2">
+                      {canEditSteps ? (
+                        <MoveStepButtons
+                          stepId={step.id}
+                          campaignId={campaign.id}
+                          isFirst={index === 0}
+                          isLast={index === stepRows.length - 1}
+                        />
+                      ) : null}
+                      <div>
+                        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Step {step.step_order}{" "}
+                          {step.delay_hours > 0
+                            ? `· wait ${step.delay_hours}h`
+                            : "· send immediately"}
+                        </p>
+                        <CardTitle className="text-base">
+                          {step.subject ?? "(no subject)"}
+                        </CardTitle>
+                      </div>
                     </div>
                     {canEditSteps ? (
                       <DeleteStepButton stepId={step.id} campaignId={campaign.id} />

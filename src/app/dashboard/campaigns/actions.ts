@@ -115,6 +115,65 @@ export async function addCampaignStep(formData: FormData): Promise<CampaignActio
   return { ok: true, stepId: data.id };
 }
 
+export async function moveCampaignStep(formData: FormData): Promise<CampaignActionResult> {
+  const stepId = String(formData.get("id") ?? "");
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  const direction = String(formData.get("direction") ?? "up");
+  if (!stepId || !campaignId) return { ok: false, error: "Missing step or campaign id." };
+  if (direction !== "up" && direction !== "down") {
+    return { ok: false, error: "Direction must be 'up' or 'down'." };
+  }
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const check = await assertCampaignBelongsToOrg(campaignId, org.id);
+  if (!check.ok || !check.campaign) return { ok: false, error: "Campaign not found." };
+  if (check.campaign.status !== "draft" && check.campaign.status !== "paused") {
+    return { ok: false, error: "Pause the campaign before reordering steps." };
+  }
+
+  const supabase = await createClient();
+  const { data: current } = await supabase
+    .from("campaign_steps")
+    .select("id, step_order")
+    .eq("id", stepId)
+    .eq("campaign_id", campaignId)
+    .maybeSingle();
+  if (!current) return { ok: false, error: "Step not found." };
+
+  const order = (current as { step_order: number }).step_order;
+  const ascending = direction === "down";
+  const base = supabase
+    .from("campaign_steps")
+    .select("id, step_order")
+    .eq("campaign_id", campaignId);
+  const { data: neighbour } = ascending
+    ? await base
+        .gt("step_order", order)
+        .order("step_order", { ascending: true })
+        .limit(1)
+        .maybeSingle()
+    : await base
+        .lt("step_order", order)
+        .order("step_order", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+  if (!neighbour) {
+    return { ok: false, error: direction === "up" ? "Already first." : "Already last." };
+  }
+
+  const { error } = await supabase.rpc("swap_campaign_steps", {
+    p_step_a: stepId,
+    p_step_b: (neighbour as { id: string }).id,
+  });
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/dashboard/campaigns/${campaignId}`);
+  return { ok: true };
+}
+
 export async function deleteCampaignStep(formData: FormData): Promise<CampaignActionResult> {
   const stepId = String(formData.get("id") ?? "");
   const campaignId = String(formData.get("campaign_id") ?? "");
