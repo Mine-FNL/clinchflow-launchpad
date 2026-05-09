@@ -16,6 +16,7 @@ import { DeleteStepButton } from "./delete-step-button";
 import { MoveStepButtons } from "./move-step-buttons";
 import { StepPreview } from "./step-preview";
 import { TemplatePicker } from "./template-picker";
+import { TestSendForm } from "./test-send-form";
 
 interface CampaignRow {
   id: string;
@@ -135,6 +136,11 @@ export default async function CampaignDetailPage({
     (orgRow as { brand_color?: string | null } | null)?.brand_color ?? null,
   );
   const previewUnsubscribeUrl = `${getAppUrl()}/u/preview-token`;
+
+  const {
+    data: { user: currentUser },
+  } = await supabase.auth.getUser();
+  const testSendDefaultRecipient = currentUser?.email ?? "";
 
   const statusCount = new Map<string, number>();
   for (const row of statusRows ?? []) {
@@ -287,19 +293,39 @@ export default async function CampaignDetailPage({
           )}
         </div>
 
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>Add step</CardTitle>
-            <CardDescription>
-              {canEditSteps
-                ? "Use {{first_name}} / {{last_name}} / {{email}} / {{company}} for personalisation. Compliance footer is auto-injected."
-                : "Pause the campaign to edit steps."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {canEditSteps ? <AddStepForm campaignId={campaign.id} /> : null}
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>Add step</CardTitle>
+              <CardDescription>
+                {canEditSteps
+                  ? "Use {{first_name}} / {{last_name}} / {{email}} / {{company}} for personalisation. Compliance footer is auto-injected."
+                  : "Pause the campaign to edit steps."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {canEditSteps ? <AddStepForm campaignId={campaign.id} /> : null}
+            </CardContent>
+          </Card>
+
+          {stepRows.length > 0 ? (
+            <Card className="h-fit">
+              <CardHeader>
+                <CardTitle>Test send</CardTitle>
+                <CardDescription>
+                  Send a one-off rendered copy of step 1 to verify deliverability before enrolling
+                  real contacts.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <TestSendForm
+                  campaignId={campaign.id}
+                  defaultRecipient={testSendDefaultRecipient}
+                />
+              </CardContent>
+            </Card>
+          ) : null}
+        </div>
       </div>
 
       <div>

@@ -20,11 +20,24 @@ export interface InviteCreateResult extends SettingsActionResult {
   emailSent?: boolean;
 }
 
+function parseHour(raw: string | null): number | null | "invalid" {
+  if (raw == null || raw === "") return null;
+  const n = Number.parseInt(raw, 10);
+  if (!Number.isFinite(n) || n < 0 || n > 23) return "invalid";
+  return n;
+}
+
+const VALID_TZ_RE = /^[A-Za-z][A-Za-z0-9_+\-\/]{1,59}$/;
+
 export async function updateOrgSettings(formData: FormData): Promise<SettingsActionResult> {
   const name = String(formData.get("name") ?? "").trim();
   const mailingAddress = String(formData.get("mailing_address") ?? "").trim();
   const supportEmail = String(formData.get("support_email") ?? "").trim();
   const brandColorRaw = String(formData.get("brand_color") ?? "").trim();
+  const startHourRaw = String(formData.get("send_window_start_hour") ?? "").trim();
+  const endHourRaw = String(formData.get("send_window_end_hour") ?? "").trim();
+  const tzRaw = String(formData.get("send_window_timezone") ?? "").trim();
+  const daysSelected = formData.getAll("send_window_days").map((v) => String(v));
 
   if (!name) return { ok: false, error: "Workspace name is required." };
   if (!mailingAddress) {
@@ -37,6 +50,30 @@ export async function updateOrgSettings(formData: FormData): Promise<SettingsAct
   if (brandColorRaw && !isValidHexColor(brandColorRaw)) {
     return { ok: false, error: "Brand color must be a hex code like #7c3aed." };
   }
+
+  const startHour = parseHour(startHourRaw);
+  const endHour = parseHour(endHourRaw);
+  if (startHour === "invalid" || endHour === "invalid") {
+    return { ok: false, error: "Send window hours must be between 0 and 23." };
+  }
+  if ((startHour == null) !== (endHour == null)) {
+    return { ok: false, error: "Set both start and end hour, or leave both blank." };
+  }
+  if (tzRaw && !VALID_TZ_RE.test(tzRaw)) {
+    return { ok: false, error: "Timezone must look like 'Asia/Qatar' or 'UTC'." };
+  }
+  if ((startHour != null || endHour != null) && !tzRaw) {
+    return { ok: false, error: "Pick a timezone for the send window." };
+  }
+
+  const VALID_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  const daysCsv =
+    daysSelected.length === 0
+      ? null
+      : daysSelected
+          .map((d) => d.toLowerCase())
+          .filter((d) => VALID_DAYS.includes(d))
+          .join(",") || null;
 
   const org = await getCurrentOrg();
   if (!org) return { ok: false, error: "No workspace found." };
@@ -52,6 +89,10 @@ export async function updateOrgSettings(formData: FormData): Promise<SettingsAct
       mailing_address: mailingAddress,
       support_email: supportEmail || null,
       brand_color: brandColorRaw ? brandColorRaw.toLowerCase() : null,
+      send_window_start_hour: startHour,
+      send_window_end_hour: endHour,
+      send_window_timezone: tzRaw || null,
+      send_window_days: daysCsv,
     })
     .eq("id", org.id);
 

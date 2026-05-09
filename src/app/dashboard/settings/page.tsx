@@ -48,7 +48,9 @@ export default async function SettingsPage() {
   const [{ data: row }, { data: invitesData }, { data: membersData }] = await Promise.all([
     supabase
       .from("organizations")
-      .select("name, mailing_address, support_email, brand_color")
+      .select(
+        "name, mailing_address, support_email, brand_color, send_window_start_hour, send_window_end_hour, send_window_timezone, send_window_days",
+      )
       .eq("id", org.id)
       .maybeSingle(),
     supabase
@@ -91,6 +93,10 @@ export default async function SettingsPage() {
             initialMailingAddress={row?.mailing_address ?? ""}
             initialSupportEmail={row?.support_email ?? ""}
             initialBrandColor={row?.brand_color ?? ""}
+            initialStartHour={row?.send_window_start_hour ?? null}
+            initialEndHour={row?.send_window_end_hour ?? null}
+            initialTimezone={row?.send_window_timezone ?? ""}
+            initialDays={row?.send_window_days ?? ""}
             canEdit={canEdit}
           />
         </CardContent>

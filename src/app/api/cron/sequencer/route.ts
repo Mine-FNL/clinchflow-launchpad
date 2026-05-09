@@ -11,6 +11,7 @@ import {
 } from "@/lib/email/render";
 import { getAppUrl } from "@/lib/env";
 import { normalizeBrandColor } from "@/lib/brand";
+import { isWithinSendWindow } from "@/lib/send-window";
 
 export const runtime = "nodejs";
 
@@ -57,6 +58,10 @@ interface OrgRow {
   mailing_address: string | null;
   support_email: string | null;
   brand_color: string | null;
+  send_window_start_hour: number | null;
+  send_window_end_hour: number | null;
+  send_window_timezone: string | null;
+  send_window_days: string | null;
 }
 
 function unwrap<T>(value: T | T[] | null | undefined): T | null {
@@ -175,7 +180,9 @@ async function handle(request: NextRequest) {
     if (!orgCache.has(campaign.organization_id)) {
       const { data } = await admin
         .from("organizations")
-        .select("id, name, mailing_address, support_email, brand_color")
+        .select(
+          "id, name, mailing_address, support_email, brand_color, send_window_start_hour, send_window_end_hour, send_window_timezone, send_window_days",
+        )
         .eq("id", campaign.organization_id)
         .maybeSingle<OrgRow>();
       org = data ?? null;
@@ -191,6 +198,21 @@ async function handle(request: NextRequest) {
           last_error: "missing_workspace_mailing_address",
         })
         .eq("id", enrollment.id);
+      skipped += 1;
+      continue;
+    }
+
+    // Send window: skip without changing next_send_at when outside the
+    // workspace's configured window. The next cron tick during an open
+    // window will pick this enrollment up. Don't pause — pausing requires
+    // user intervention to resume; this is just a polite delay.
+    const windowDecision = isWithinSendWindow(new Date(), {
+      start_hour: org.send_window_start_hour,
+      end_hour: org.send_window_end_hour,
+      timezone: org.send_window_timezone,
+      days: org.send_window_days,
+    });
+    if (!windowDecision.allowed) {
       skipped += 1;
       continue;
     }

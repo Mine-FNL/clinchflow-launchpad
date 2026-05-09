@@ -5,6 +5,10 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
 import { getCampaignTemplate } from "@/lib/campaign-templates";
+import { renderPreview, type OrgFooterContext } from "@/lib/email/render";
+import { sendEmail } from "@/lib/email/send";
+import { normalizeBrandColor } from "@/lib/brand";
+import { getAppUrl } from "@/lib/env";
 
 export interface CampaignActionResult {
   ok: boolean;
@@ -376,4 +380,93 @@ export async function archiveCampaign(formData: FormData): Promise<CampaignActio
   const id = String(formData.get("campaign_id") ?? "");
   if (!id) return { ok: false, error: "Missing campaign id." };
   return setStatus(id, "archived");
+}
+
+export interface TestSendResult extends CampaignActionResult {
+  recipient?: string;
+}
+
+export async function sendTestCampaign(formData: FormData): Promise<TestSendResult> {
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  const stepIdRaw = String(formData.get("step_id") ?? "").trim();
+  const recipient = String(formData.get("to") ?? "")
+    .trim()
+    .toLowerCase();
+  if (!campaignId) return { ok: false, error: "Missing campaign id." };
+  if (!recipient || !/^\S+@\S+\.\S+$/.test(recipient)) {
+    return { ok: false, error: "Enter a valid recipient email." };
+  }
+  if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+    return {
+      ok: false,
+      error: "Email provider not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL.",
+    };
+  }
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const supabase = await createClient();
+  const { data: campaign } = await supabase
+    .from("campaigns")
+    .select("id, organization_id")
+    .eq("id", campaignId)
+    .eq("organization_id", org.id)
+    .maybeSingle();
+  if (!campaign) return { ok: false, error: "Campaign not found." };
+
+  const stepQuery = supabase
+    .from("campaign_steps")
+    .select("id, step_order, subject, body")
+    .eq("campaign_id", campaignId);
+
+  const { data: step } = stepIdRaw
+    ? await stepQuery.eq("id", stepIdRaw).maybeSingle()
+    : await stepQuery.order("step_order", { ascending: true }).limit(1).maybeSingle();
+  if (!step) return { ok: false, error: "Add at least one step before sending a test." };
+
+  const { data: orgRow } = await supabase
+    .from("organizations")
+    .select("name, mailing_address, support_email, brand_color")
+    .eq("id", org.id)
+    .maybeSingle();
+
+  const footerCtx: OrgFooterContext = {
+    name: orgRow?.name ?? org.name,
+    mailingAddress: orgRow?.mailing_address ?? "",
+    supportEmail: orgRow?.support_email ?? null,
+  };
+  if (!footerCtx.mailingAddress) {
+    return {
+      ok: false,
+      error:
+        "Add a workspace mailing address in Settings before testing. Required by anti-spam law and added to every email footer.",
+    };
+  }
+
+  const accent = normalizeBrandColor(orgRow?.brand_color ?? null);
+  // Don't mint a real per-contact unsubscribe token for tests — point the
+  // unsubscribe at /u/preview-token so it's clearly not bound to anyone.
+  const previewUnsubscribeUrl = `${getAppUrl()}/u/preview-token`;
+  const preview = renderPreview({
+    subject: (step as { subject: string | null }).subject,
+    body: (step as { body: string }).body,
+    org: footerCtx,
+    accent,
+    unsubscribeUrl: previewUnsubscribeUrl,
+  });
+
+  const result = await sendEmail({
+    to: recipient,
+    subject: `[Test] ${preview.subject}`,
+    html: preview.html,
+    text: preview.text,
+    replyTo: orgRow?.support_email ?? undefined,
+    tags: { campaign_id: campaignId, kind: "test" },
+  });
+
+  if (!result.ok) {
+    return { ok: false, error: result.error ?? "Resend rejected the test send." };
+  }
+  return { ok: true, recipient };
 }
