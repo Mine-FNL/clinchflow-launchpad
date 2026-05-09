@@ -183,6 +183,46 @@ export async function importContactsCsv(formData: FormData): Promise<ContactActi
   return { ok: true, inserted: count ?? valid.length, skipped };
 }
 
+function normalizeTags(raw: string): string[] {
+  return Array.from(
+    new Set(
+      raw
+        .split(/[,\s]+/)
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ).slice(0, 20);
+}
+
+export async function addTagsToContactsBulk(
+  formData: FormData,
+): Promise<ContactActionResult> {
+  const idsRaw = formData.getAll("ids");
+  const ids = idsRaw
+    .map((v) => String(v))
+    .filter((v) => v.length > 0)
+    .slice(0, 1000);
+  const tags = normalizeTags(String(formData.get("tags") ?? ""));
+
+  if (ids.length === 0) return { ok: false, error: "Nothing selected." };
+  if (tags.length === 0) return { ok: false, error: "Type at least one tag." };
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("bulk_add_tags", {
+    p_org: org.id,
+    p_ids: ids,
+    p_tags: tags,
+  });
+
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/dashboard/contacts");
+  return { ok: true, inserted: typeof data === "number" ? data : ids.length };
+}
+
 /**
  * Replaces the tag list on a contact. `tags` is a comma- or
  * whitespace-separated string; we lowercase + dedupe + drop blanks. Used
@@ -193,14 +233,7 @@ export async function setContactTags(formData: FormData): Promise<ContactActionR
   const raw = String(formData.get("tags") ?? "");
   if (!id) return { ok: false, error: "Missing contact id." };
 
-  const tags = Array.from(
-    new Set(
-      raw
-        .split(/[,\s]+/)
-        .map((t) => t.trim().toLowerCase())
-        .filter(Boolean),
-    ),
-  ).slice(0, 20);
+  const tags = normalizeTags(raw);
 
   const org = await getCurrentOrg();
   if (!org) return { ok: false, error: "No workspace found." };

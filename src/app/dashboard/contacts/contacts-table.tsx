@@ -9,7 +9,12 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/toast";
 import { formatDate } from "@/lib/utils";
 
-import { deleteContact, deleteContactsBulk, setContactTags } from "./actions";
+import {
+  addTagsToContactsBulk,
+  deleteContact,
+  deleteContactsBulk,
+  setContactTags,
+} from "./actions";
 
 interface ContactRow {
   id: string;
@@ -26,6 +31,8 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [tagDraft, setTagDraft] = useState("");
+  const [tagPending, setTagPending] = useState(false);
 
   const allSelected = useMemo(
     () => rows.length > 0 && rows.every((r) => selected.has(r.id)),
@@ -65,6 +72,32 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
     return result;
   }
 
+  async function handleBulkTag() {
+    const ids = Array.from(selected);
+    if (ids.length === 0 || tagDraft.trim() === "") return;
+    setTagPending(true);
+    const formData = new FormData();
+    for (const id of ids) formData.append("ids", id);
+    formData.set("tags", tagDraft);
+    const result = await addTagsToContactsBulk(formData);
+    setTagPending(false);
+    if (!result.ok) {
+      toast({
+        description: result.error ?? "Couldn't add tags.",
+        variant: "destructive",
+      });
+      return;
+    }
+    toast({
+      description: `Tagged ${result.inserted ?? ids.length} ${
+        (result.inserted ?? ids.length) === 1 ? "contact" : "contacts"
+      }.`,
+    });
+    setTagDraft("");
+    setSelected(new Set());
+    router.refresh();
+  }
+
   async function handleSingleDelete(id: string) {
     const formData = new FormData();
     formData.set("id", id);
@@ -83,11 +116,33 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
   return (
     <div className="space-y-2">
       {selectedCount > 0 ? (
-        <div className="flex items-center justify-between gap-3 rounded-md border bg-card px-4 py-2 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border bg-card px-4 py-2 text-sm">
           <span>
             {selectedCount} {selectedCount === 1 ? "contact" : "contacts"} selected
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={tagDraft}
+              onChange={(event) => setTagDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !tagPending) {
+                  event.preventDefault();
+                  void handleBulkTag();
+                }
+              }}
+              placeholder="vip, qatar"
+              disabled={tagPending}
+              className="h-8 w-40 text-xs"
+              aria-label="Tags to add to selected contacts"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleBulkTag}
+              disabled={tagPending || tagDraft.trim() === ""}
+            >
+              {tagPending ? "Tagging…" : "Add tags"}
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
               Clear
             </Button>
