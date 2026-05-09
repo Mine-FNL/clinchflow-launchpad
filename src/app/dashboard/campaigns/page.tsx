@@ -19,17 +19,27 @@ export default async function CampaignsPage() {
   }
 
   const supabase = await createClient();
-  const [{ data: campaigns }, { data: apps }] = await Promise.all([
+  const [{ data: campaigns }, { data: apps }, { data: stats }] = await Promise.all([
     supabase
       .from("campaigns")
       .select("id, name, channel, status, app_id, created_at")
       .eq("organization_id", org.id)
       .order("created_at", { ascending: false }),
     supabase.from("apps").select("id, name").eq("organization_id", org.id).order("name"),
+    supabase.rpc("list_campaign_stats", { p_org: org.id }),
   ]);
 
   const appOptions = (apps ?? []).map((a) => ({ id: a.id as string, name: a.name as string }));
   const appNameById = new Map(appOptions.map((a) => [a.id, a.name]));
+
+  type CampaignStat = { campaign_id: string; sent_count: number; reply_count: number };
+  const statsByCampaign = new Map<string, { sent: number; replies: number }>();
+  for (const row of (stats ?? []) as CampaignStat[]) {
+    statsByCampaign.set(row.campaign_id, {
+      sent: Number(row.sent_count) || 0,
+      replies: Number(row.reply_count) || 0,
+    });
+  }
 
   return (
     <div className="space-y-8">
@@ -51,24 +61,32 @@ export default async function CampaignsPage() {
             />
           ) : (
             <ul className="grid gap-3">
-              {campaigns.map((campaign) => (
-                <li key={campaign.id}>
-                  <Link
-                    href={`/dashboard/campaigns/${campaign.id}`}
-                    className="block rounded-lg border bg-card p-5 transition-colors hover:border-primary/40"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-semibold">{campaign.name}</p>
-                      <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
-                        {campaign.status}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-sm capitalize text-muted-foreground">
-                      {campaign.channel} · {appNameById.get(campaign.app_id) ?? "—"}
-                    </p>
-                  </Link>
-                </li>
-              ))}
+              {campaigns.map((campaign) => {
+                const stat = statsByCampaign.get(campaign.id) ?? { sent: 0, replies: 0 };
+                return (
+                  <li key={campaign.id}>
+                    <Link
+                      href={`/dashboard/campaigns/${campaign.id}`}
+                      className="block rounded-lg border bg-card p-5 transition-colors hover:border-primary/40"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-semibold">{campaign.name}</p>
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
+                          {campaign.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm capitalize text-muted-foreground">
+                        {campaign.channel} · {appNameById.get(campaign.app_id) ?? "—"}
+                      </p>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground">{stat.sent}</span> sent ·{" "}
+                        <span className="font-medium text-foreground">{stat.replies}</span>{" "}
+                        {stat.replies === 1 ? "reply" : "replies"}
+                      </p>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
