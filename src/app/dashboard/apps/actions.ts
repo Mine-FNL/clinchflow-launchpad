@@ -68,3 +68,50 @@ export async function deleteApp(formData: FormData): Promise<AppActionResult> {
   revalidatePath("/dashboard");
   return { ok: true };
 }
+
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export async function updateApp(formData: FormData): Promise<AppActionResult> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const websiteUrl = String(formData.get("website_url") ?? "").trim();
+  const logoUrl = String(formData.get("logo_url") ?? "").trim();
+
+  if (!id) return { ok: false, error: "Missing app id." };
+  if (!name) return { ok: false, error: "Name is required." };
+  if (websiteUrl && !isHttpUrl(websiteUrl)) {
+    return { ok: false, error: "Website URL must start with http(s)://." };
+  }
+  if (logoUrl && !isHttpUrl(logoUrl)) {
+    return { ok: false, error: "Logo URL must start with http(s)://." };
+  }
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("apps")
+    .update({
+      name,
+      description: description || null,
+      website_url: websiteUrl || null,
+      logo_url: logoUrl || null,
+    })
+    .eq("id", id)
+    .eq("organization_id", org.id);
+
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/dashboard/apps");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}

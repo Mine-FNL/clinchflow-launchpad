@@ -65,7 +65,7 @@ export default async function OnboardingViewerPage({
 
   if (!contact || !contact.app_id) notFound();
 
-  const [{ data: flow }, { data: org }] = await Promise.all([
+  const [{ data: flow }, { data: org }, { data: app }] = await Promise.all([
     admin
       .from("onboarding_flows")
       .select("id, name, description, is_published")
@@ -80,6 +80,11 @@ export default async function OnboardingViewerPage({
       .select("name, brand_color")
       .eq("id", contact.organization_id)
       .maybeSingle<OrgRow>(),
+    admin
+      .from("apps")
+      .select("name, logo_url")
+      .eq("id", contact.app_id)
+      .maybeSingle<{ name: string; logo_url: string | null }>(),
   ]);
 
   if (!flow) notFound();
@@ -107,9 +112,23 @@ export default async function OnboardingViewerPage({
   return (
     <div className="min-h-screen bg-muted/40" dir={dir} lang={lang}>
       <header className="border-b bg-background">
-        <div className="container flex h-16 items-center gap-2 font-semibold">
-          <Rocket className="h-5 w-5" style={{ color: accent }} />
-          <span>{org?.name ?? "Onboarding"}</span>
+        <div className="container flex h-16 items-center gap-3 font-semibold">
+          {app?.logo_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={app.logo_url}
+              alt=""
+              className="h-7 w-7 shrink-0 rounded-md border bg-background object-contain"
+            />
+          ) : (
+            <Rocket className="h-5 w-5" style={{ color: accent }} />
+          )}
+          <div className="min-w-0 leading-tight">
+            <p className="truncate">{app?.name ?? org?.name ?? "Onboarding"}</p>
+            {app?.name && org?.name && app.name !== org.name ? (
+              <p className="truncate text-xs font-normal text-muted-foreground">from {org.name}</p>
+            ) : null}
+          </div>
         </div>
       </header>
 

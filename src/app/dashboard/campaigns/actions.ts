@@ -470,3 +470,78 @@ export async function sendTestCampaign(formData: FormData): Promise<TestSendResu
   }
   return { ok: true, recipient };
 }
+
+export async function duplicateCampaign(formData: FormData): Promise<CampaignActionResult> {
+  const sourceId = String(formData.get("campaign_id") ?? "");
+  if (!sourceId) return { ok: false, error: "Missing campaign id." };
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const supabase = await createClient();
+  const { data: source } = await supabase
+    .from("campaigns")
+    .select("name, description, channel, app_id")
+    .eq("id", sourceId)
+    .eq("organization_id", org.id)
+    .maybeSingle();
+  if (!source) return { ok: false, error: "Campaign not found." };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const { data: created, error: insertError } = await supabase
+    .from("campaigns")
+    .insert({
+      organization_id: org.id,
+      app_id: (source as { app_id: string }).app_id,
+      name: `${(source as { name: string }).name} (copy)`,
+      description: (source as { description: string | null }).description,
+      channel: (source as { channel: string }).channel,
+      status: "draft",
+      created_by: user?.id ?? null,
+    })
+    .select("id")
+    .single();
+  if (insertError || !created) {
+    return { ok: false, error: insertError?.message ?? "Couldn't create the copy." };
+  }
+
+  const { data: steps } = await supabase
+    .from("campaign_steps")
+    .select("step_order, delay_hours, subject, body")
+    .eq("campaign_id", sourceId)
+    .order("step_order", { ascending: true });
+
+  const stepRows = (steps ?? []) as Array<{
+    step_order: number;
+    delay_hours: number;
+    subject: string | null;
+    body: string;
+  }>;
+  if (stepRows.length > 0) {
+    const inserts = stepRows.map((step) => ({
+      campaign_id: created.id,
+      step_order: step.step_order,
+      delay_hours: step.delay_hours,
+      subject: step.subject,
+      body: step.body,
+    }));
+    const { error: stepError } = await supabase.from("campaign_steps").insert(inserts);
+    if (stepError) {
+      // The campaign exists but its steps didn't copy; surface the error so
+      // the user can decide whether to manually add or delete the empty
+      // duplicate.
+      return {
+        ok: false,
+        error: `Created copy but step clone failed: ${stepError.message}`,
+        campaignId: created.id,
+      };
+    }
+  }
+
+  revalidatePath("/dashboard/campaigns");
+  revalidatePath(`/dashboard/campaigns/${created.id}`);
+  return { ok: true, campaignId: created.id };
+}

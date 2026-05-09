@@ -16,6 +16,7 @@ import { DeleteStepButton } from "./delete-step-button";
 import { MoveStepButtons } from "./move-step-buttons";
 import { StepPreview } from "./step-preview";
 import { TemplatePicker } from "./template-picker";
+import { DuplicateCampaignButton } from "./duplicate-button";
 import { TestSendForm } from "./test-send-form";
 
 interface CampaignRow {
@@ -207,6 +208,7 @@ export default async function CampaignDetailPage({
             <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
               {campaign.status}
             </span>
+            <DuplicateCampaignButton campaignId={campaign.id} />
           </div>
         </div>
       </div>
