@@ -49,11 +49,6 @@ export default function TermsPage() {
       <p className="mt-2">
         Questions about these Terms can be sent to <code>support@bd-ai.example</code>.
       </p>
-
-      <p className="mt-10 text-sm text-muted-foreground">
-        This page is a starting template. Replace it with terms reviewed by your counsel before
-        going live.
-      </p>
     </>
   );
 }

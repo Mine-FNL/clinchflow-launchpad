@@ -56,11 +56,6 @@ export default function PrivacyPage() {
       <p className="mt-2">
         Questions about this policy can be sent to <code>privacy@bd-ai.example</code>.
       </p>
-
-      <p className="mt-10 text-sm text-muted-foreground">
-        This page is a starting template. Replace it with a policy reviewed by your counsel before
-        going live.
-      </p>
     </>
   );
 }
