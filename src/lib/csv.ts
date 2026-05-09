@@ -45,3 +45,23 @@ export function parseCsv(text: string): string[][] {
   }
   return rows.filter((row) => row.some((cell) => cell.trim() !== ""));
 }
+
+// Encodes a single field per RFC-4180: wrap in quotes when the value contains
+// a delimiter, quote, or newline, and escape internal quotes by doubling them.
+// Plain values pass through unchanged.
+function encodeCsvField(value: unknown): string {
+  if (value == null) return "";
+  const str = String(value);
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replaceAll('"', '""')}"`;
+  }
+  return str;
+}
+
+export function buildCsv(header: readonly string[], rows: readonly (readonly unknown[])[]): string {
+  const lines: string[] = [header.map(encodeCsvField).join(",")];
+  for (const row of rows) {
+    lines.push(row.map(encodeCsvField).join(","));
+  }
+  return `${lines.join("\n")}\n`;
+}

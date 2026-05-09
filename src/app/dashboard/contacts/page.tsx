@@ -152,6 +152,24 @@ export default async function ContactsPage({
               <ImportContactsForm apps={appOptions} />
             </CardContent>
           </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Export</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Download every contact in this workspace as a CSV. Useful for backups, GDPR access
+                requests, and moving between tools.
+              </p>
+              <a
+                href="/api/contacts/export"
+                download
+                className={`${buttonVariants({ variant: "outline", size: "sm" })} mt-3`}
+              >
+                Download CSV
+              </a>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
