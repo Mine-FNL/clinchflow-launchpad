@@ -5,11 +5,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
 import { formatDate } from "@/lib/utils";
+import { renderPreview, type OrgFooterContext } from "@/lib/email/render";
+import { stripQuotedReply } from "@/lib/email/strip-quoted";
+import { normalizeBrandColor } from "@/lib/brand";
+import { getAppUrl } from "@/lib/env";
 
 import { AddStepForm } from "./add-step-form";
 import { CampaignControls } from "./campaign-controls";
 import { DeleteStepButton } from "./delete-step-button";
 import { MoveStepButtons } from "./move-step-buttons";
+import { StepPreview } from "./step-preview";
 
 interface CampaignRow {
   id: string;
@@ -86,6 +91,7 @@ export default async function CampaignDetailPage({
     { data: statusRows },
     { data: messages },
     { data: replies },
+    { data: orgRow },
   ] = await Promise.all([
     supabase
       .from("campaign_steps")
@@ -112,7 +118,22 @@ export default async function CampaignDetailPage({
       .eq("direction", "inbound")
       .order("sent_at", { ascending: false, nullsFirst: false })
       .limit(25),
+    supabase
+      .from("organizations")
+      .select("name, mailing_address, support_email, brand_color")
+      .eq("id", org.id)
+      .maybeSingle(),
   ]);
+
+  const orgFooter: OrgFooterContext = {
+    name: (orgRow as { name?: string } | null)?.name ?? org.name,
+    mailingAddress: (orgRow as { mailing_address?: string | null } | null)?.mailing_address ?? "",
+    supportEmail: (orgRow as { support_email?: string | null } | null)?.support_email ?? null,
+  };
+  const accent = normalizeBrandColor(
+    (orgRow as { brand_color?: string | null } | null)?.brand_color ?? null,
+  );
+  const previewUnsubscribeUrl = `${getAppUrl()}/u/preview-token`;
 
   const statusCount = new Map<string, number>();
   for (const row of statusRows ?? []) {
@@ -145,7 +166,16 @@ export default async function CampaignDetailPage({
     ? (campaign.apps[0] as { name?: string } | undefined)?.name
     : (campaign.apps as { name?: string } | null)?.name;
 
-  const stepRows = (steps ?? []) as StepRow[];
+  const stepRows = ((steps ?? []) as StepRow[]).map((step) => ({
+    ...step,
+    preview: renderPreview({
+      subject: step.subject,
+      body: step.body,
+      org: orgFooter,
+      accent,
+      unsubscribeUrl: previewUnsubscribeUrl,
+    }),
+  }));
   const messageRows = (messages ?? []) as MessageRow[];
   const replyRows = (replies ?? []) as ReplyRow[];
   const canEditSteps = campaign.status === "draft" || campaign.status === "paused";
@@ -241,7 +271,11 @@ export default async function CampaignDetailPage({
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="whitespace-pre-line text-sm text-muted-foreground">{step.body}</p>
+                  <StepPreview
+                    bodyText={step.body}
+                    previewSubject={step.preview.subject}
+                    previewHtml={step.preview.html}
+                  />
                 </CardContent>
               </Card>
             ))
@@ -297,7 +331,9 @@ export default async function CampaignDetailPage({
                     <p className="text-xs text-muted-foreground">{sender}</p>
                   </CardHeader>
                   <CardContent>
-                    <p className="whitespace-pre-line text-sm">{reply.body ?? "(empty body)"}</p>
+                    <p className="whitespace-pre-line text-sm">
+                      {stripQuotedReply(reply.body) || reply.body || "(empty body)"}
+                    </p>
                   </CardContent>
                 </Card>
               );

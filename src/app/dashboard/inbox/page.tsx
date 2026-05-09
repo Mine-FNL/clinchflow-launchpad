@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
 import { formatDate } from "@/lib/utils";
+import { stripQuotedReply } from "@/lib/email/strip-quoted";
 
 interface ReplyRow {
   id: string;
@@ -101,7 +102,9 @@ export default async function InboxPage() {
                   </p>
                 </CardHeader>
                 <CardContent>
-                  <p className="whitespace-pre-line text-sm">{reply.body ?? "(empty body)"}</p>
+                  <p className="whitespace-pre-line text-sm">
+                    {stripQuotedReply(reply.body) || reply.body || "(empty body)"}
+                  </p>
                 </CardContent>
               </Card>
             );

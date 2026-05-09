@@ -35,6 +35,40 @@ export function textToHtmlParagraphs(text: string): string {
 }
 
 /**
+ * Renders the same HTML the cron sequencer would send, but with sample
+ * merge-token values, so the campaign editor can show an "as recipients
+ * will see it" preview before launch.
+ */
+export function renderPreview(args: {
+  subject: string | null;
+  body: string;
+  org: OrgFooterContext;
+  accent?: string;
+  sampleContact?: ContactForRender;
+  unsubscribeUrl?: string;
+}): { subject: string; html: string; text: string } {
+  const sampleContact: ContactForRender = args.sampleContact ?? {
+    email: "jane@example.com",
+    first_name: "Jane",
+    last_name: "Doe",
+    company: "Acme",
+  };
+  const renderedSubject = args.subject
+    ? renderTemplate(args.subject, sampleContact)
+    : "(no subject)";
+  const renderedBody = renderTemplate(args.body, sampleContact);
+  const footer = buildCompliantFooter(args.org, args.unsubscribeUrl ?? null);
+  const html = wrapEmailHtml({
+    bodyHtml: textToHtmlParagraphs(renderedBody),
+    footerHtml: footer.html,
+    brandLine: args.org.name,
+    accent: args.accent,
+  });
+  const text = `${renderedBody}\n${footer.text}`;
+  return { subject: renderedSubject, html, text };
+}
+
+/**
  * Wraps a body of HTML in a branded email shell so outbound emails read as
  * something a human composed inside a tool, not a raw `<p>` dump from a
  * server. Plain-text version stays as-is — text-only clients aren't trying
