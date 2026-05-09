@@ -75,6 +75,27 @@ A multi-tenant Next.js app that combines:
   Svix signature verifier
 - Error monitoring: optional Sentry wiring for server, edge, and browser
   runtimes; configs no-op when `NEXT_PUBLIC_SENTRY_DSN` is unset
+- Per-IP rate limiting at the proxy layer for token-based public routes
+  (`/u/[token]`, `/o/[token]`, `/invite/[token]`) and `/auth/callback`,
+  to deter token enumeration and callback abuse
+
+## Rate limiting
+
+Rate limiting lives at three layers:
+
+1. **Supabase Auth** (signup / login / password reset / email confirm) — these
+   call Supabase from the browser and are throttled by Supabase's own quotas.
+   Tune them under Supabase Dashboard → Authentication → Rate Limits.
+2. **App proxy** (`src/proxy.ts`) — best-effort per-IP sliding-window limit
+   on `/u/`, `/o/`, `/invite/`, and `/auth/callback`. State is in-process,
+   so on multi-region deploys an attacker can spread requests across edges.
+   For hard limits, swap the `Map` in `src/lib/rate-limit.ts` for Upstash
+   Redis or Vercel KV — the function signature is designed for that swap.
+3. **Edge / network** (recommended for production) — Vercel Firewall rules
+   or Cloudflare WAF in front of the deployment.
+
+Webhook + cron endpoints aren't rate-limited at the app layer because they
+already require a signed payload (`Svix`) or bearer secret.
 
 ## Getting started
 
@@ -302,7 +323,9 @@ After the first deploy, walk through:
 
 ## Open follow-ups
 
-Things still missing for a polished product:
+Things you (the operator) still need to handle outside the codebase:
 
-- Rate limiting on auth endpoints
 - Replace the Terms + Privacy stubs with policies reviewed by your counsel
+- Tune Supabase Auth rate limits in the dashboard (signup / login / OTP)
+- Swap the in-memory rate-limit store for Upstash / Vercel KV if you deploy
+  to multiple regions and need hard guarantees
