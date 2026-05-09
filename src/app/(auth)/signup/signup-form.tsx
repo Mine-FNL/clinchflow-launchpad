@@ -29,6 +29,7 @@ export function SignupForm() {
         password,
         options: {
           data: { pending_org_name: orgName },
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 

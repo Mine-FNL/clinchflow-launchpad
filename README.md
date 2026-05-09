@@ -13,10 +13,24 @@ A multi-tenant Next.js app that combines:
 
 ## Stack
 
-- **Next.js 15** (App Router, React 19 RC, Server Components)
+- **Next.js 16** (App Router, React 19, Server Components, Server Actions)
 - **Supabase** — Postgres + Auth + RLS for multi-tenant isolation
 - **Tailwind CSS** + minimal shadcn-style primitives
 - **TypeScript** strict mode
+
+## What works end-to-end today
+
+- Signup → org + owner membership auto-created via DB trigger
+- Email confirmation: `/auth/callback` exchanges the code for a session and forwards on
+- Apps CRUD (create with auto-slug + collision retry, list, delete)
+- Contacts: single-add form + CSV import (header-based, supports the columns
+  `email`, `first_name`, `last_name`, `company`, `title`, `linkedin_url`,
+  `phone`, `source`, `tags`); upsert on `(organization_id, email)` so re-imports
+  don't duplicate
+- One-shot email campaign send: pick app + audience, write subject/body with
+  `{{first_name}}` / `{{last_name}}` / `{{email}}` / `{{company}}` tokens, the
+  action creates the campaign + step, enrolls matching contacts, sends via
+  Resend, and records every message + flips contact status to `contacted`
 
 ## Getting started
 
@@ -83,7 +97,7 @@ src/
 │   ├── supabase/           # browser, server, middleware clients
 │   ├── email/              # outbound email (Resend stub)
 │   └── utils.ts
-└── middleware.ts           # session refresh + route protection
+└── proxy.ts                # session refresh + route protection (Next 16)
 
 supabase/
 ├── config.toml
@@ -95,34 +109,34 @@ supabase/
 
 The schema is multi-tenant by `organization_id`. Within an org, every product you run outreach for is registered as an **app**, and the org's contacts, campaigns, and onboarding flows are scoped to apps.
 
-| Table                  | Purpose                                                            |
-| ---------------------- | ------------------------------------------------------------------ |
-| `organizations`        | Tenants (your workspace)                                           |
-| `organization_members` | User ↔ org membership with roles (owner / admin / member)         |
-| `apps`                 | Each product you run outreach + onboarding for                     |
-| `contacts`             | Leads, prospects, users — scoped to org and optionally to an app   |
-| `campaigns`            | Outbound sequences (email / LinkedIn / SMS / manual)               |
-| `campaign_steps`       | Ordered steps in a sequence with delays                            |
-| `campaign_enrollments` | Which contacts are enrolled in which campaign + current step       |
-| `messages`             | Sent + received message history (outbound + inbound)               |
-| `onboarding_flows`     | Reusable onboarding sequences scoped per app                       |
-| `onboarding_steps`     | Ordered steps inside a flow                                        |
-| `onboarding_progress`  | Per-contact progress through a flow's steps                        |
+| Table                  | Purpose                                                          |
+| ---------------------- | ---------------------------------------------------------------- |
+| `organizations`        | Tenants (your workspace)                                         |
+| `organization_members` | User ↔ org membership with roles (owner / admin / member)        |
+| `apps`                 | Each product you run outreach + onboarding for                   |
+| `contacts`             | Leads, prospects, users — scoped to org and optionally to an app |
+| `campaigns`            | Outbound sequences (email / LinkedIn / SMS / manual)             |
+| `campaign_steps`       | Ordered steps in a sequence with delays                          |
+| `campaign_enrollments` | Which contacts are enrolled in which campaign + current step     |
+| `messages`             | Sent + received message history (outbound + inbound)             |
+| `onboarding_flows`     | Reusable onboarding sequences scoped per app                     |
+| `onboarding_steps`     | Ordered steps inside a flow                                      |
+| `onboarding_progress`  | Per-contact progress through a flow's steps                      |
 
 RLS policies use the `is_org_member(uuid)` and `is_org_admin(uuid)` helpers — every tenant table requires the requesting user to belong to the row's org.
 
 ## Scripts
 
-| Command               | Description                                  |
-| --------------------- | -------------------------------------------- |
-| `npm run dev`         | Start the dev server                         |
-| `npm run build`       | Production build                             |
-| `npm run start`       | Start the production server                  |
-| `npm run lint`        | ESLint                                       |
-| `npm run typecheck`   | `tsc --noEmit`                               |
-| `npm run format`      | Prettier write                               |
-| `npm run format:check`| Prettier check (used in CI)                  |
-| `npm run db:types`    | Regenerate Supabase TypeScript types         |
+| Command                | Description                          |
+| ---------------------- | ------------------------------------ |
+| `npm run dev`          | Start the dev server                 |
+| `npm run build`        | Production build                     |
+| `npm run start`        | Start the production server          |
+| `npm run lint`         | ESLint                               |
+| `npm run typecheck`    | `tsc --noEmit`                       |
+| `npm run format`       | Prettier write                       |
+| `npm run format:check` | Prettier check (used in CI)          |
+| `npm run db:types`     | Regenerate Supabase TypeScript types |
 
 ## Signup → workspace
 
@@ -135,9 +149,11 @@ OAuth or password sign-ups without metadata fall back to the email local-part as
 
 ## Next steps
 
-Open follow-ups before this is production-ready:
+Open follow-ups before this is fully production-ready:
 
-- Build the campaign sequencer / scheduler (cron or Supabase Edge Function) using `src/lib/email/send.ts`
-- Add CRUD UIs for apps, contacts (CSV import), campaigns, and onboarding flows
-- Workspace switcher / settings page (rename, invite teammates) once a user belongs to multiple orgs
-- Public onboarding viewer that an embedded app can deep-link a contact into
+- Multi-step campaign sequencer / scheduler (cron or Supabase Edge Function) — today's send is one-shot from a server action
+- CRUD UIs for onboarding flows + steps (only the list view exists)
+- Workspace switcher + settings page (rename, invite teammates) once a user belongs to multiple orgs
+- Public onboarding viewer so embedded apps can deep-link a contact into a flow
+- Reply / bounce ingestion — a Resend webhook handler that updates `messages.status` and `contacts.status`
+- Tests, error monitoring (Sentry), and rate limiting on auth endpoints

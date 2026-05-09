@@ -2,13 +2,7 @@ import Link from "next/link";
 import { Mail, Squircle, UserRound, Workflow } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
 
@@ -16,10 +10,7 @@ async function getCounts(orgId: string) {
   const supabase = await createClient();
 
   const [apps, contacts, campaigns, flows] = await Promise.all([
-    supabase
-      .from("apps")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", orgId),
+    supabase.from("apps").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
     supabase
       .from("contacts")
       .select("id", { count: "exact", head: true })
@@ -117,9 +108,7 @@ export default async function DashboardOverviewPage() {
       <Card>
         <CardHeader>
           <CardTitle>Get started</CardTitle>
-          <CardDescription>
-            Three steps to your first outreach + onboarding flow.
-          </CardDescription>
+          <CardDescription>Three steps to your first outreach + onboarding flow.</CardDescription>
         </CardHeader>
         <CardContent>
           <ol className="space-y-3 text-sm">

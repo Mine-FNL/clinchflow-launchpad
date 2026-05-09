@@ -44,7 +44,8 @@ export function DashboardNav({
       </div>
       <nav className="flex-1 space-y-1 p-3">
         {items.map((item) => {
-          const isActive = item.href === "/dashboard" ? pathname === item.href : pathname?.startsWith(item.href);
+          const isActive =
+            item.href === "/dashboard" ? pathname === item.href : pathname?.startsWith(item.href);
           return (
             <Link
               key={item.href}

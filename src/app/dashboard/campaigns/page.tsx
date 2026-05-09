@@ -1,46 +1,81 @@
 import { Mail } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/supabase/queries";
+
+import { NewCampaignForm } from "./new-campaign-form";
 
 export default async function CampaignsPage() {
+  const org = await getCurrentOrg();
+  if (!org) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        No workspace found. Apply the migrations and try again.
+      </p>
+    );
+  }
+
   const supabase = await createClient();
-  const { data: campaigns } = await supabase
-    .from("campaigns")
-    .select("id, name, channel, status, app_id")
-    .order("created_at", { ascending: false });
+  const [{ data: campaigns }, { data: apps }] = await Promise.all([
+    supabase
+      .from("campaigns")
+      .select("id, name, channel, status, app_id, created_at")
+      .eq("organization_id", org.id)
+      .order("created_at", { ascending: false }),
+    supabase.from("apps").select("id, name").eq("organization_id", org.id).order("name"),
+  ]);
+
+  const appOptions = (apps ?? []).map((a) => ({ id: a.id as string, name: a.name as string }));
+  const appNameById = new Map(appOptions.map((a) => [a.id, a.name]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
         <p className="mt-1 text-muted-foreground">
-          Multi-step outreach sequences across email, LinkedIn, and SMS.
+          Outbound sequences. The form below creates a single-step email campaign and sends it
+          immediately.
         </p>
       </div>
 
-      {!campaigns || campaigns.length === 0 ? (
-        <EmptyState
-          icon={Mail}
-          title="No campaigns yet"
-          description="Create a campaign, draft your sequence, and enroll contacts to start outreach."
-          actionLabel="New campaign"
-        />
-      ) : (
-        <ul className="grid gap-3 md:grid-cols-2">
-          {campaigns.map((campaign) => (
-            <li key={campaign.id} className="rounded-lg border bg-card p-5">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold">{campaign.name}</p>
-                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
-                  {campaign.status}
-                </span>
-              </div>
-              <p className="mt-1 text-sm capitalize text-muted-foreground">{campaign.channel}</p>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,420px)]">
+        <div>
+          {!campaigns || campaigns.length === 0 ? (
+            <EmptyState
+              icon={Mail}
+              title="No campaigns yet"
+              description="Create your first campaign on the right to send a one-shot email blast."
+            />
+          ) : (
+            <ul className="grid gap-3">
+              {campaigns.map((campaign) => (
+                <li key={campaign.id} className="rounded-lg border bg-card p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-semibold">{campaign.name}</p>
+                    <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
+                      {campaign.status}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-sm capitalize text-muted-foreground">
+                    {campaign.channel} · {appNameById.get(campaign.app_id) ?? "—"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle>New campaign</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <NewCampaignForm apps={appOptions} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
