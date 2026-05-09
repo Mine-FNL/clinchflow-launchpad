@@ -27,21 +27,81 @@ export default async function FlowDetailPage({ params }: { params: Promise<{ flo
 
   if (!flow) notFound();
 
-  const [{ data: steps }, { data: app }, { data: contacts }] = await Promise.all([
-    supabase
-      .from("onboarding_steps")
-      .select("id, step_order, kind, title, body, cta_label, cta_url")
-      .eq("flow_id", flow.id)
-      .order("step_order", { ascending: true }),
-    supabase.from("apps").select("name").eq("id", flow.app_id).maybeSingle(),
-    supabase
-      .from("contacts")
-      .select("id, email, first_name, last_name")
-      .eq("organization_id", org.id)
-      .eq("app_id", flow.app_id)
-      .order("created_at", { ascending: false })
-      .limit(25),
-  ]);
+  const [{ data: steps }, { data: app }, { data: contacts }, { data: progressRows }] =
+    await Promise.all([
+      supabase
+        .from("onboarding_steps")
+        .select("id, step_order, kind, title, body, cta_label, cta_url")
+        .eq("flow_id", flow.id)
+        .order("step_order", { ascending: true }),
+      supabase.from("apps").select("name").eq("id", flow.app_id).maybeSingle(),
+      supabase
+        .from("contacts")
+        .select("id, email, first_name, last_name")
+        .eq("organization_id", org.id)
+        .eq("app_id", flow.app_id)
+        .order("created_at", { ascending: false })
+        .limit(25),
+      // Progress rows for this flow, joined to the contact so we can render
+      // a "who's where" table without a second roundtrip.
+      supabase
+        .from("onboarding_progress")
+        .select("contact_id, state, updated_at, contacts(email, first_name, last_name)")
+        .eq("flow_id", flow.id)
+        .limit(500),
+    ]);
+
+  interface ProgressJoin {
+    contact_id: string;
+    state: "pending" | "in_progress" | "completed" | "skipped";
+    updated_at: string;
+    contacts:
+      | { email: string | null; first_name: string | null; last_name: string | null }
+      | { email: string | null; first_name: string | null; last_name: string | null }[]
+      | null;
+  }
+
+  function unwrapContact<T>(value: T | T[] | null | undefined): T | null {
+    if (value == null) return null;
+    return Array.isArray(value) ? (value[0] ?? null) : value;
+  }
+
+  // Group progress rows by contact: count how many are completed and find
+  // the most recent activity. Render the contacts ordered by recency so
+  // the most active people show up first.
+  const totalSteps = (steps ?? []).length;
+  const byContact = new Map<
+    string,
+    {
+      contact_id: string;
+      label: string;
+      completed: number;
+      lastUpdated: string;
+    }
+  >();
+  for (const row of (progressRows ?? []) as ProgressJoin[]) {
+    const contact = unwrapContact(row.contacts);
+    const label =
+      [contact?.first_name, contact?.last_name].filter(Boolean).join(" ") ||
+      contact?.email ||
+      "(no email)";
+    const existing = byContact.get(row.contact_id);
+    const completedDelta = row.state === "completed" ? 1 : 0;
+    if (existing) {
+      existing.completed += completedDelta;
+      if (row.updated_at > existing.lastUpdated) existing.lastUpdated = row.updated_at;
+    } else {
+      byContact.set(row.contact_id, {
+        contact_id: row.contact_id,
+        label,
+        completed: completedDelta,
+        lastUpdated: row.updated_at,
+      });
+    }
+  }
+  const progressList = Array.from(byContact.values()).sort((a, b) =>
+    b.lastUpdated.localeCompare(a.lastUpdated),
+  );
 
   return (
     <div className="space-y-8">
@@ -135,6 +195,61 @@ export default async function FlowDetailPage({ params }: { params: Promise<{ flo
               />
             </CardContent>
           </Card>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold">Contact progress</h2>
+        <p className="text-sm text-muted-foreground">
+          Updated as contacts walk through the public viewer. Most-recently active first.
+        </p>
+        <div className="mt-3 overflow-hidden rounded-lg border bg-card">
+          {progressList.length === 0 ? (
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+              No contact has interacted with this flow yet. Share an{" "}
+              <code>/o/&#123;token&#125;</code> link to get started.
+            </p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Contact</th>
+                  <th className="px-4 py-3">Steps complete</th>
+                  <th className="px-4 py-3">Last activity</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {progressList.map((row) => {
+                  const completion =
+                    totalSteps === 0 ? 0 : Math.round((row.completed / totalSteps) * 100);
+                  return (
+                    <tr key={row.contact_id}>
+                      <td className="px-4 py-3 font-medium">{row.label}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        <div className="flex items-center gap-3">
+                          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full rounded-full bg-primary transition-all"
+                              style={{ width: `${completion}%` }}
+                            />
+                          </div>
+                          <span>
+                            {row.completed} / {totalSteps}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {new Date(row.lastUpdated).toLocaleString("en-US", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                        })}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>
