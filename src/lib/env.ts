@@ -37,6 +37,10 @@ export function getResendWebhookSecret(): string | null {
   return process.env.RESEND_WEBHOOK_SECRET ?? null;
 }
 
+export function getResendInboundWebhookSecret(): string | null {
+  return process.env.RESEND_INBOUND_WEBHOOK_SECRET ?? null;
+}
+
 export function getCronSecret(): string | null {
   return process.env.CRON_SECRET ?? null;
 }

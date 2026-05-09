@@ -43,10 +43,16 @@ A multi-tenant Next.js app that combines:
 - Public onboarding viewer at `/o/[token]`: per-contact tokens minted on demand,
   no auth required; contacts mark steps complete and progress is written to
   `onboarding_progress`
-- Resend webhook at `/api/webhooks/resend`: signature-verified events
-  (`delivered`, `opened`, `clicked`, `bounced`, `complained`, `failed`) are
-  recorded in `email_events` and a trigger advances `messages.status` +
-  `contacts.status`
+- Resend outbound webhook at `/api/webhooks/resend`: signature-verified
+  events (`delivered`, `opened`, `clicked`, `bounced`, `complained`,
+  `failed`) recorded in `email_events`; a trigger advances `messages.status`
+  and `contacts.status`
+- Resend inbound webhook at `/api/webhooks/resend-inbound` (optional):
+  ingests replies, matches them to the most recent outbound message we
+  sent to that address, records a `replied` `email_events` row (trigger
+  pauses every active enrollment for that contact + flips contact status
+  to `replied`), and stores the reply body as a `direction=inbound`
+  message so it shows up on the campaign detail page
 - Workspace settings (`/dashboard/settings`): rename, mailing address, support
   email — required before any campaign send
 - Multi-user workspaces: invite teammates by email or open link, three roles
@@ -233,6 +239,14 @@ End-to-end deploy on Vercel + Supabase + Resend.
    to `email.sent`, `email.delivered`, `email.opened`, `email.clicked`,
    `email.bounced`, `email.complained`, `email.failed`. Copy the signing secret
    (`whsec_…`) into `RESEND_WEBHOOK_SECRET`.
+4. (Optional) **Inbound replies.** If you want replies to halt sequences and
+   show up in the dashboard, configure Resend Inbound on a domain you own,
+   point its webhook at `https://<your-domain>/api/webhooks/resend-inbound`,
+   and set `RESEND_INBOUND_WEBHOOK_SECRET` to that webhook's `whsec_…` secret.
+   Replies are matched to outbound messages by sender address, so contacts
+   need to reply from the address we sent to. Without this, the
+   "reply pauses sequence" behaviour only fires if some other system inserts
+   a `replied` `email_events` row.
 
 ### 3. Configure Supabase Auth redirect URLs
 
@@ -291,6 +305,5 @@ After the first deploy, walk through:
 Things still missing for a polished product:
 
 - Step reordering in onboarding + campaign flows (currently new steps append; no drag-handle yet)
-- Inbound reply ingestion (Resend's outbound webhook doesn't include replies — typically needs an inbound parse provider or IMAP poller; once wired, an `email_events` row of kind `replied` already pauses the right enrollment)
 - Rate limiting on auth endpoints
 - Replace the Terms + Privacy stubs with policies reviewed by your counsel
