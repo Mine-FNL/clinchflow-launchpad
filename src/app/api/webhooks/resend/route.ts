@@ -1,34 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isWithinClockSkew, verifySvixSignature } from "@/lib/email/webhook-verify";
 
 export const runtime = "nodejs";
-
-// Resend uses Svix for webhook delivery. Verify the signature header against
-// the configured RESEND_WEBHOOK_SECRET (format: `whsec_<base64key>`).
-// https://resend.com/docs/dashboard/webhooks/verify-webhooks-requests
-function verifySignature(
-  rawBody: string,
-  secret: string,
-  headers: { id: string; timestamp: string; signature: string },
-): boolean {
-  if (!secret.startsWith("whsec_")) return false;
-  const key = Buffer.from(secret.slice("whsec_".length), "base64");
-  const signedPayload = `${headers.id}.${headers.timestamp}.${rawBody}`;
-  const expected = createHmac("sha256", key).update(signedPayload).digest("base64");
-
-  // Header may contain multiple space-separated signatures like "v1,base64sig v1,base64sig2".
-  return headers.signature
-    .split(" ")
-    .map((part) => part.split(",")[1])
-    .filter(Boolean)
-    .some((candidate) => {
-      const a = Buffer.from(candidate);
-      const b = Buffer.from(expected);
-      return a.length === b.length && timingSafeEqual(a, b);
-    });
-}
 
 const KIND_BY_EVENT: Record<string, string> = {
   "email.sent": "sent",
@@ -64,13 +39,12 @@ export async function POST(request: NextRequest) {
   }
 
   // Reject events older than 5 minutes (Svix recommends this window).
-  const ageSeconds = Math.abs(Date.now() / 1000 - Number(svixTimestamp));
-  if (!Number.isFinite(ageSeconds) || ageSeconds > 5 * 60) {
+  if (!isWithinClockSkew(svixTimestamp)) {
     return NextResponse.json({ error: "stale_timestamp" }, { status: 400 });
   }
 
   const rawBody = await request.text();
-  const ok = verifySignature(rawBody, secret, {
+  const ok = verifySvixSignature(rawBody, secret, {
     id: svixId,
     timestamp: svixTimestamp,
     signature: svixSignature,

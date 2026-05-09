@@ -64,6 +64,11 @@ A multi-tenant Next.js app that combines:
   destructive actions (no native `confirm`/`alert`), `/healthz` endpoint for
   uptime monitors
 - Terms + Privacy template pages linked from the landing footer
+- Tests: Vitest covers the high-risk pure functions — CSV parser, slug,
+  email render helpers (template merge, paragraph wrap, footer builder),
+  Svix signature verifier
+- Error monitoring: optional Sentry wiring for server, edge, and browser
+  runtimes; configs no-op when `NEXT_PUBLIC_SENTRY_DSN` is unset
 
 ## Getting started
 
@@ -184,6 +189,8 @@ RLS policies use the `is_org_member(uuid)` and `is_org_admin(uuid)` helpers — 
 | `npm run start`        | Start the production server          |
 | `npm run lint`         | ESLint                               |
 | `npm run typecheck`    | `tsc --noEmit`                       |
+| `npm test`             | Run Vitest unit tests once           |
+| `npm run test:watch`   | Run Vitest in watch mode             |
 | `npm run format`       | Prettier write                       |
 | `npm run format:check` | Prettier check (used in CI)          |
 | `npm run db:types`     | Regenerate Supabase TypeScript types |
@@ -285,5 +292,5 @@ Things still missing for a polished product:
 
 - Step reordering in onboarding + campaign flows (currently new steps append; no drag-handle yet)
 - Inbound reply ingestion (Resend's outbound webhook doesn't include replies — typically needs an inbound parse provider or IMAP poller; once wired, an `email_events` row of kind `replied` already pauses the right enrollment)
-- Tests, error monitoring (Sentry), and rate limiting on auth endpoints
+- Rate limiting on auth endpoints
 - Replace the Terms + Privacy stubs with policies reviewed by your counsel
