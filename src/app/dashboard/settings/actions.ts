@@ -8,6 +8,7 @@ import { getCurrentOrg } from "@/lib/supabase/queries";
 import { sendEmail } from "@/lib/email/send";
 import { buildCompliantFooter, wrapEmailHtml, type OrgFooterContext } from "@/lib/email/render";
 import { getAppUrl } from "@/lib/env";
+import { isValidHexColor, normalizeBrandColor } from "@/lib/brand";
 
 export interface SettingsActionResult {
   ok: boolean;
@@ -23,6 +24,7 @@ export async function updateOrgSettings(formData: FormData): Promise<SettingsAct
   const name = String(formData.get("name") ?? "").trim();
   const mailingAddress = String(formData.get("mailing_address") ?? "").trim();
   const supportEmail = String(formData.get("support_email") ?? "").trim();
+  const brandColorRaw = String(formData.get("brand_color") ?? "").trim();
 
   if (!name) return { ok: false, error: "Workspace name is required." };
   if (!mailingAddress) {
@@ -31,6 +33,9 @@ export async function updateOrgSettings(formData: FormData): Promise<SettingsAct
       error:
         "A mailing address is required by anti-spam law (CAN-SPAM, GDPR) and is added to every outbound email.",
     };
+  }
+  if (brandColorRaw && !isValidHexColor(brandColorRaw)) {
+    return { ok: false, error: "Brand color must be a hex code like #7c3aed." };
   }
 
   const org = await getCurrentOrg();
@@ -46,6 +51,7 @@ export async function updateOrgSettings(formData: FormData): Promise<SettingsAct
       name,
       mailing_address: mailingAddress,
       support_email: supportEmail || null,
+      brand_color: brandColorRaw ? brandColorRaw.toLowerCase() : null,
     })
     .eq("id", org.id);
 
@@ -110,7 +116,7 @@ export async function createInvite(formData: FormData): Promise<InviteCreateResu
     // we just send it without an address line in the footer.
     const { data: orgRow } = await supabase
       .from("organizations")
-      .select("name, mailing_address, support_email")
+      .select("name, mailing_address, support_email, brand_color")
       .eq("id", org.id)
       .maybeSingle();
 
@@ -134,10 +140,11 @@ export async function createInvite(formData: FormData): Promise<InviteCreateResu
       ? buildCompliantFooter(footerCtx, null)
       : { text: "", html: "" };
 
+    const accent = normalizeBrandColor(orgRow?.brand_color ?? null);
     const bodyHtml = `
       <p>${escapeHtml(inviterEmail)} invited you to <strong>${escapeHtml(org.name)}</strong> on Clinchflow.</p>
       <p style="margin:20px 0">
-        <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:#7c3aed;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Accept invite</a>
+        <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:${escapeHtml(accent)};color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Accept invite</a>
       </p>
       <p style="color:#6b7280;font-size:12px">
         If the button doesn't work, paste this link into your browser:<br/>
@@ -150,6 +157,7 @@ export async function createInvite(formData: FormData): Promise<InviteCreateResu
       bodyHtml,
       footerHtml: footer.html,
       brandLine: org.name,
+      accent,
     });
     const text = `${bodyText}\n${footer.text}`;
 

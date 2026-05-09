@@ -22,6 +22,7 @@ interface InviteRow {
 
 interface MemberRow {
   user_id: string;
+  email: string | null;
   role: "owner" | "admin" | "member";
   created_at: string;
 }
@@ -47,7 +48,7 @@ export default async function SettingsPage() {
   const [{ data: row }, { data: invitesData }, { data: membersData }] = await Promise.all([
     supabase
       .from("organizations")
-      .select("name, mailing_address, support_email")
+      .select("name, mailing_address, support_email, brand_color")
       .eq("id", org.id)
       .maybeSingle(),
     supabase
@@ -55,11 +56,7 @@ export default async function SettingsPage() {
       .select("id, token, email, role, expires_at, accepted_at, revoked_at, created_at")
       .eq("organization_id", org.id)
       .order("created_at", { ascending: false }),
-    supabase
-      .from("organization_members")
-      .select("user_id, role, created_at")
-      .eq("organization_id", org.id)
-      .order("created_at", { ascending: true }),
+    supabase.rpc("list_org_members", { p_org: org.id }),
   ]);
 
   const canEdit = org.role === "owner" || org.role === "admin";
@@ -93,6 +90,7 @@ export default async function SettingsPage() {
             initialName={row?.name ?? org.name}
             initialMailingAddress={row?.mailing_address ?? ""}
             initialSupportEmail={row?.support_email ?? ""}
+            initialBrandColor={row?.brand_color ?? ""}
             canEdit={canEdit}
           />
         </CardContent>
@@ -118,7 +116,9 @@ export default async function SettingsPage() {
                   key={member.user_id}
                   className="flex items-center justify-between gap-3 px-4 py-3"
                 >
-                  <span className="font-mono text-xs text-muted-foreground">{member.user_id}</span>
+                  <span className="truncate font-medium">
+                    {member.email ?? <span className="font-mono text-xs">{member.user_id}</span>}
+                  </span>
                   <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
                     {member.role}
                   </span>

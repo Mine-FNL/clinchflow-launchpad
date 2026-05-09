@@ -4,10 +4,12 @@ import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/toast";
 import { setFlowPublished } from "../actions";
 
 export function PublishToggle({ flowId, published }: { flowId: string; published: boolean }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [pending, startTransition] = useTransition();
 
   function toggle() {
@@ -17,7 +19,10 @@ export function PublishToggle({ flowId, published }: { flowId: string; published
     startTransition(async () => {
       const result = await setFlowPublished(formData);
       if (!result.ok) {
-        alert(result.error ?? "Couldn't update flow.");
+        toast({
+          description: result.error ?? "Couldn't update flow.",
+          variant: "destructive",
+        });
         return;
       }
       router.refresh();

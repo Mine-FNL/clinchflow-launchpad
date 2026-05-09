@@ -12,6 +12,7 @@ interface Props {
   initialName: string;
   initialMailingAddress: string;
   initialSupportEmail: string;
+  initialBrandColor: string;
   canEdit: boolean;
 }
 
@@ -19,6 +20,7 @@ export function SettingsForm({
   initialName,
   initialMailingAddress,
   initialSupportEmail,
+  initialBrandColor,
   canEdit,
 }: Props) {
   const router = useRouter();
@@ -84,6 +86,21 @@ export function SettingsForm({
         <p className="text-xs text-muted-foreground">
           Optional. Shown in the email footer; replies still go to whatever address Resend is
           sending from unless you configure a reply-to per campaign.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="brand_color">Brand color</Label>
+        <Input
+          id="brand_color"
+          name="brand_color"
+          defaultValue={initialBrandColor}
+          disabled={!canEdit || pending}
+          placeholder="#7c3aed"
+          pattern="#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})"
+        />
+        <p className="text-xs text-muted-foreground">
+          Optional hex code. Used as the accent on your public unsubscribe and onboarding pages and
+          in the outbound email header. Leave blank for the default.
         </p>
       </div>
       {error ? <p className="text-sm text-destructive">{error}</p> : null}

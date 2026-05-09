@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/toast";
 import { moveStep } from "../actions";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
 
 export function MoveStepButtons({ stepId, flowId, isFirst, isLast }: Props) {
   const router = useRouter();
+  const { toast } = useToast();
   const [pending, startTransition] = useTransition();
 
   function move(direction: "up" | "down") {
@@ -26,7 +28,10 @@ export function MoveStepButtons({ stepId, flowId, isFirst, isLast }: Props) {
     startTransition(async () => {
       const result = await moveStep(formData);
       if (!result.ok) {
-        alert(result.error ?? "Couldn't reorder.");
+        toast({
+          description: result.error ?? "Couldn't reorder.",
+          variant: "destructive",
+        });
         return;
       }
       router.refresh();

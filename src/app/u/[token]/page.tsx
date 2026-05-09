@@ -3,6 +3,7 @@ import { CheckCircle2, Rocket } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeBrandColor } from "@/lib/brand";
 
 import { UnsubscribeButton } from "./unsubscribe-button";
 
@@ -16,7 +17,7 @@ export default async function UnsubscribePage({ params }: { params: Promise<{ to
 
   const { data: contact } = await admin
     .from("contacts")
-    .select("id, email, status, organizations(name)")
+    .select("id, email, status, organizations(name, brand_color)")
     .eq("onboarding_token", token)
     .maybeSingle();
 
@@ -24,16 +25,20 @@ export default async function UnsubscribePage({ params }: { params: Promise<{ to
 
   const orgRaw = (contact as { organizations?: unknown }).organizations;
   const org = Array.isArray(orgRaw)
-    ? (orgRaw[0] as { name?: string } | undefined)
-    : (orgRaw as { name?: string } | null | undefined);
+    ? (orgRaw[0] as { name?: string; brand_color?: string | null } | undefined)
+    : (orgRaw as { name?: string; brand_color?: string | null } | null | undefined);
   const orgName = org?.name ?? "this workspace";
+  const accent = normalizeBrandColor(org?.brand_color ?? null);
   const alreadyUnsubscribed = contact.status === "unsubscribed";
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/40">
       <header className="border-b bg-background">
-        <div className="container flex h-16 items-center gap-2 font-semibold">
-          <Rocket className="h-5 w-5 text-primary" />
+        <div
+          className="container flex h-16 items-center gap-2 font-semibold"
+          style={{ color: accent }}
+        >
+          <Rocket className="h-5 w-5" style={{ color: accent }} />
           <span>{orgName}</span>
         </div>
       </header>

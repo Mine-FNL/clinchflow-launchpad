@@ -3,6 +3,7 @@ import { CheckCircle2, Circle, Rocket } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeBrandColor } from "@/lib/brand";
 import { dirFor, getDictionary, getLang, type Lang } from "@/lib/i18n";
 
 import { StepActions } from "./step-actions";
@@ -39,6 +40,7 @@ interface ProgressRow {
 
 interface OrgRow {
   name: string;
+  brand_color: string | null;
 }
 
 export default async function OnboardingViewerPage({
@@ -75,7 +77,7 @@ export default async function OnboardingViewerPage({
       .maybeSingle<FlowRow>(),
     admin
       .from("organizations")
-      .select("name")
+      .select("name, brand_color")
       .eq("id", contact.organization_id)
       .maybeSingle<OrgRow>(),
   ]);
@@ -100,11 +102,13 @@ export default async function OnboardingViewerPage({
   const stateByStep = new Map(progress.map((row) => [row.step_id, row.state]));
   const completedCount = progress.filter((row) => row.state === "completed").length;
 
+  const accent = normalizeBrandColor(org?.brand_color ?? null);
+
   return (
     <div className="min-h-screen bg-muted/40" dir={dir} lang={lang}>
       <header className="border-b bg-background">
         <div className="container flex h-16 items-center gap-2 font-semibold">
-          <Rocket className="h-5 w-5 text-primary" />
+          <Rocket className="h-5 w-5" style={{ color: accent }} />
           <span>{org?.name ?? "Onboarding"}</span>
         </div>
       </header>
@@ -122,9 +126,10 @@ export default async function OnboardingViewerPage({
         </p>
         <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
           <div
-            className="h-full rounded-full bg-primary transition-all"
+            className="h-full rounded-full transition-all"
             style={{
               width: steps.length === 0 ? "0%" : `${(completedCount / steps.length) * 100}%`,
+              backgroundColor: accent,
             }}
           />
         </div>

@@ -10,6 +10,7 @@ import {
   type OrgFooterContext,
 } from "@/lib/email/render";
 import { getAppUrl } from "@/lib/env";
+import { normalizeBrandColor } from "@/lib/brand";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,7 @@ interface OrgRow {
   name: string;
   mailing_address: string | null;
   support_email: string | null;
+  brand_color: string | null;
 }
 
 function unwrap<T>(value: T | T[] | null | undefined): T | null {
@@ -173,7 +175,7 @@ async function handle(request: NextRequest) {
     if (!orgCache.has(campaign.organization_id)) {
       const { data } = await admin
         .from("organizations")
-        .select("id, name, mailing_address, support_email")
+        .select("id, name, mailing_address, support_email, brand_color")
         .eq("id", campaign.organization_id)
         .maybeSingle<OrgRow>();
       org = data ?? null;
@@ -227,6 +229,7 @@ async function handle(request: NextRequest) {
       bodyHtml: textToHtmlParagraphs(renderedBody),
       footerHtml: footer.html,
       brandLine: org.name,
+      accent: normalizeBrandColor(org.brand_color),
     });
 
     const result = await sendEmail({
