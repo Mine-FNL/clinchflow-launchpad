@@ -36,3 +36,7 @@ export function getResendConfig(): { apiKey: string; from: string } | null {
 export function getResendWebhookSecret(): string | null {
   return process.env.RESEND_WEBHOOK_SECRET ?? null;
 }
+
+export function getCronSecret(): string | null {
+  return process.env.CRON_SECRET ?? null;
+}

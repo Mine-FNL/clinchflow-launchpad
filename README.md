@@ -27,10 +27,17 @@ A multi-tenant Next.js app that combines:
   `email`, `first_name`, `last_name`, `company`, `title`, `linkedin_url`,
   `phone`, `source`, `tags`); upsert on `(organization_id, email)` so re-imports
   don't duplicate
-- One-shot email campaign send: pick app + audience, write subject/body with
-  `{{first_name}}` / `{{last_name}}` / `{{email}}` / `{{company}}` tokens, the
-  action creates the campaign + step, enrolls matching contacts, sends via
-  Resend, and records every message + flips contact status to `contacted`
+- Multi-step email sequencer: build a campaign as draft → add ordered
+  steps with per-step delays → launch enrolls the audience and sets
+  `next_send_at` → a Vercel cron hits `/api/cron/sequencer` every five
+  minutes, picks up due enrollments in batches of 100, renders each
+  step (with `{{first_name}}` / `{{last_name}}` / `{{email}}` /
+  `{{company}}` tokens + auto-injected compliance footer), sends via
+  Resend, and advances `current_step` + `next_send_at` for the next
+  delay. When an inbound `replied` / `bounced` / `unsubscribed` event
+  fires, the email_events trigger pauses every active enrollment for
+  that contact so we never email someone who replied or opted out.
+- Pause / resume / archive controls on the campaign detail page.
 - Onboarding flows: create flows scoped to an app, add ordered steps (checklist
   items, tasks, CTAs, surveys, welcome emails), publish toggle
 - Public onboarding viewer at `/o/[token]`: per-contact tokens minted on demand,
@@ -234,10 +241,17 @@ If email confirmation is enabled, the link in the confirmation email will hit
 
 1. Import the repo into Vercel.
 2. Add the env vars from `.env.example` in Project Settings → Environment
-   Variables. Pay attention: `SUPABASE_SERVICE_ROLE_KEY` and
-   `RESEND_WEBHOOK_SECRET` must NOT have the `NEXT_PUBLIC_` prefix.
+   Variables. Pay attention: `SUPABASE_SERVICE_ROLE_KEY`,
+   `RESEND_WEBHOOK_SECRET`, and `CRON_SECRET` must NOT have the
+   `NEXT_PUBLIC_` prefix.
 3. Trigger a deploy. The CI workflow already runs `format:check`, `lint`,
    `typecheck`, and `build` on every PR.
+4. **Cron**: `vercel.json` already declares the `/api/cron/sequencer` job to
+   run every 5 minutes. Vercel will start triggering it on deploy. The route
+   requires `Authorization: Bearer ${CRON_SECRET}` — Vercel's cron sender
+   includes the project's `CRON_SECRET` env var automatically. If you need
+   to test locally, hit the endpoint with `curl -H "Authorization: Bearer
+$CRON_SECRET" https://<your-domain>/api/cron/sequencer`.
 
 ### 5. Smoke-test
 
@@ -248,12 +262,16 @@ After the first deploy, walk through:
    any campaign send (CAN-SPAM / GDPR).
 3. Create an app on `/dashboard/apps`.
 4. Import contacts via CSV on `/dashboard/contacts`.
-5. Create + send a campaign on `/dashboard/campaigns`. Check that the email
-   includes a footer with the workspace mailing address and an
-   `/u/[token]` unsubscribe link. Click the link in an incognito tab and
-   confirm the contact is now `unsubscribed`. Check that `messages.status`
-   advances `sent` → `delivered` → `opened` as Resend posts events to the
-   webhook.
+5. Create a draft campaign on `/dashboard/campaigns`. Add at least one
+   step (delay 0 = send immediately when the cron fires). Launch with
+   the "new contacts" audience. Wait for the cron tick (or curl the
+   endpoint manually), then verify a message arrived with the compliance
+   footer and an `/u/[token]` unsubscribe link. Click the link in an
+   incognito tab and confirm the contact is now `unsubscribed`. Check
+   that `messages.status` advances `sent` → `delivered` → `opened` as
+   Resend posts events to the webhook. For multi-step sequences, add a
+   step 2 with `delay_hours = 24` and confirm the second send arrives a
+   day later.
 6. Create an onboarding flow, publish it, generate a `/o/[token]` link for a
    contact, open the link in an incognito tab, and confirm the steps render
    and "Mark complete" persists.
@@ -265,8 +283,7 @@ After the first deploy, walk through:
 
 Things still missing for a polished product:
 
-- Multi-step / scheduled campaign sequencer (today's send is one-shot)
-- Step reordering in onboarding flows (currently new steps append; no drag-handle yet)
-- Inbound reply ingestion (Resend's outbound webhook doesn't include replies — typically needs an inbound parse provider or IMAP poller)
+- Step reordering in onboarding + campaign flows (currently new steps append; no drag-handle yet)
+- Inbound reply ingestion (Resend's outbound webhook doesn't include replies — typically needs an inbound parse provider or IMAP poller; once wired, an `email_events` row of kind `replied` already pauses the right enrollment)
 - Tests, error monitoring (Sentry), and rate limiting on auth endpoints
 - Replace the Terms + Privacy stubs with policies reviewed by your counsel

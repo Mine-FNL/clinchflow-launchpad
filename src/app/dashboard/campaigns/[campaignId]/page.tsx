@@ -1,10 +1,33 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
 import { formatDate } from "@/lib/utils";
+
+import { AddStepForm } from "./add-step-form";
+import { CampaignControls } from "./campaign-controls";
+import { DeleteStepButton } from "./delete-step-button";
+
+interface CampaignRow {
+  id: string;
+  name: string;
+  description: string | null;
+  channel: string;
+  status: "draft" | "active" | "paused" | "archived";
+  app_id: string;
+  created_at: string;
+  apps: { name: string } | { name: string }[] | null;
+}
+
+interface StepRow {
+  id: string;
+  step_order: number;
+  delay_hours: number;
+  subject: string | null;
+  body: string;
+}
 
 interface MessageRow {
   id: string;
@@ -18,16 +41,7 @@ interface MessageRow {
   contacts: { email: string | null } | { email: string | null }[] | null;
 }
 
-const STATUSES = [
-  "queued",
-  "sent",
-  "delivered",
-  "opened",
-  "clicked",
-  "replied",
-  "bounced",
-  "failed",
-] as const;
+const COUNTING_STATUSES = ["sent", "delivered", "opened", "clicked", "replied"];
 
 export default async function CampaignDetailPage({
   params,
@@ -41,28 +55,34 @@ export default async function CampaignDetailPage({
   const supabase = await createClient();
   const { data: campaign } = await supabase
     .from("campaigns")
-    .select("id, name, channel, status, app_id, created_at, apps(name)")
+    .select("id, name, description, channel, status, app_id, created_at, apps(name)")
     .eq("id", campaignId)
     .eq("organization_id", org.id)
-    .maybeSingle();
+    .maybeSingle<CampaignRow>();
 
   if (!campaign) notFound();
 
-  const [{ data: enrolled }, { data: statusRows }, { data: messages }] = await Promise.all([
-    supabase
-      .from("campaign_enrollments")
-      .select("id", { count: "exact", head: true })
-      .eq("campaign_id", campaign.id),
-    supabase.from("messages").select("status").eq("campaign_id", campaign.id),
-    supabase
-      .from("messages")
-      .select(
-        "id, status, subject, sent_at, delivered_at, opened_at, replied_at, contact_id, contacts(email)",
-      )
-      .eq("campaign_id", campaign.id)
-      .order("sent_at", { ascending: false, nullsFirst: false })
-      .limit(50),
-  ]);
+  const [{ data: steps }, { count: enrolledCount }, { data: statusRows }, { data: messages }] =
+    await Promise.all([
+      supabase
+        .from("campaign_steps")
+        .select("id, step_order, delay_hours, subject, body")
+        .eq("campaign_id", campaign.id)
+        .order("step_order", { ascending: true }),
+      supabase
+        .from("campaign_enrollments")
+        .select("id", { count: "exact", head: true })
+        .eq("campaign_id", campaign.id),
+      supabase.from("messages").select("status").eq("campaign_id", campaign.id),
+      supabase
+        .from("messages")
+        .select(
+          "id, status, subject, sent_at, delivered_at, opened_at, replied_at, contact_id, contacts(email)",
+        )
+        .eq("campaign_id", campaign.id)
+        .order("sent_at", { ascending: false, nullsFirst: false })
+        .limit(50),
+    ]);
 
   const statusCount = new Map<string, number>();
   for (const row of statusRows ?? []) {
@@ -70,30 +90,21 @@ export default async function CampaignDetailPage({
     statusCount.set(status, (statusCount.get(status) ?? 0) + 1);
   }
 
-  const totalSent = STATUSES.filter((s) => s !== "queued" && s !== "failed").reduce(
+  const sent = COUNTING_STATUSES.reduce((acc, s) => acc + (statusCount.get(s) ?? 0), 0);
+  const delivered = ["delivered", "opened", "clicked", "replied"].reduce(
     (acc, s) => acc + (statusCount.get(s) ?? 0),
     0,
   );
-
-  const deliverableHits = ["delivered", "opened", "clicked", "replied"].reduce(
+  const opened = ["opened", "clicked", "replied"].reduce(
     (acc, s) => acc + (statusCount.get(s) ?? 0),
     0,
   );
-  const openHits = ["opened", "clicked", "replied"].reduce(
-    (acc, s) => acc + (statusCount.get(s) ?? 0),
-    0,
-  );
-
-  const enrolledCount =
-    typeof (enrolled as unknown as { count?: number })?.count === "number"
-      ? (enrolled as unknown as { count: number }).count
-      : (enrolled?.length ?? 0);
 
   const stats = [
-    { label: "Enrolled", value: enrolledCount },
-    { label: "Sent", value: totalSent },
-    { label: "Delivered", value: deliverableHits },
-    { label: "Opened", value: openHits },
+    { label: "Enrolled", value: enrolledCount ?? 0 },
+    { label: "Sent", value: sent },
+    { label: "Delivered", value: delivered },
+    { label: "Opened", value: opened },
     { label: "Clicked", value: statusCount.get("clicked") ?? 0 },
     { label: "Replied", value: statusCount.get("replied") ?? 0 },
     { label: "Bounced", value: statusCount.get("bounced") ?? 0 },
@@ -104,24 +115,39 @@ export default async function CampaignDetailPage({
     ? (campaign.apps[0] as { name?: string } | undefined)?.name
     : (campaign.apps as { name?: string } | null)?.name;
 
+  const stepRows = (steps ?? []) as StepRow[];
+  const messageRows = (messages ?? []) as MessageRow[];
+  const canEditSteps = campaign.status === "draft" || campaign.status === "paused";
+
   return (
     <div className="space-y-8">
       <div>
         <Link href="/dashboard/campaigns" className="text-sm text-muted-foreground hover:underline">
           ← All campaigns
         </Link>
-        <div className="mt-2 flex items-start justify-between gap-4">
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{campaign.name}</h1>
             <p className="mt-1 text-sm capitalize text-muted-foreground">
               {campaign.channel} · {appName ?? "—"} · created {formatDate(campaign.created_at)}
             </p>
+            {campaign.description ? (
+              <p className="mt-2 text-sm text-muted-foreground">{campaign.description}</p>
+            ) : null}
           </div>
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
-            {campaign.status}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-secondary px-2 py-0.5 text-xs capitalize text-secondary-foreground">
+              {campaign.status}
+            </span>
+          </div>
         </div>
       </div>
+
+      <CampaignControls
+        campaignId={campaign.id}
+        status={campaign.status}
+        hasSteps={stepRows.length > 0}
+      />
 
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
         {stats.map((stat) => (
@@ -138,13 +164,69 @@ export default async function CampaignDetailPage({
         ))}
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-[1fr_minmax(0,360px)]">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Sequence</h2>
+            <p className="text-xs text-muted-foreground">
+              {stepRows.length} {stepRows.length === 1 ? "step" : "steps"}
+            </p>
+          </div>
+          {stepRows.length === 0 ? (
+            <Card>
+              <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                No steps yet. Add the first one on the right.
+              </CardContent>
+            </Card>
+          ) : (
+            stepRows.map((step) => (
+              <Card key={step.id}>
+                <CardHeader className="pb-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Step {step.step_order}{" "}
+                        {step.delay_hours > 0
+                          ? `· wait ${step.delay_hours}h`
+                          : "· send immediately"}
+                      </p>
+                      <CardTitle className="text-base">{step.subject ?? "(no subject)"}</CardTitle>
+                    </div>
+                    {canEditSteps ? (
+                      <DeleteStepButton stepId={step.id} campaignId={campaign.id} />
+                    ) : null}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p className="whitespace-pre-line text-sm text-muted-foreground">{step.body}</p>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
+
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle>Add step</CardTitle>
+            <CardDescription>
+              {canEditSteps
+                ? "Use {{first_name}} / {{last_name}} / {{email}} / {{company}} for personalisation. Compliance footer is auto-injected."
+                : "Pause the campaign to edit steps."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {canEditSteps ? <AddStepForm campaignId={campaign.id} /> : null}
+          </CardContent>
+        </Card>
+      </div>
+
       <div>
         <h2 className="text-lg font-semibold">Recent messages</h2>
         <p className="text-sm text-muted-foreground">
-          Status updates flow in via the Resend webhook (`/api/webhooks/resend`).
+          Status updates flow in via the Resend webhook (<code>/api/webhooks/resend</code>).
         </p>
         <div className="mt-3 overflow-hidden rounded-lg border bg-card">
-          {(messages ?? []).length === 0 ? (
+          {messageRows.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-muted-foreground">No sends yet.</p>
           ) : (
             <table className="w-full text-sm">
@@ -157,7 +239,7 @@ export default async function CampaignDetailPage({
                 </tr>
               </thead>
               <tbody className="divide-y">
-                {((messages ?? []) as MessageRow[]).map((msg) => {
+                {messageRows.map((msg) => {
                   const contactRaw = msg.contacts;
                   const contact = Array.isArray(contactRaw)
                     ? (contactRaw[0] as { email?: string | null } | undefined)

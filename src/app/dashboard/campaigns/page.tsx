@@ -36,8 +36,8 @@ export default async function CampaignsPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Campaigns</h1>
         <p className="mt-1 text-muted-foreground">
-          Outbound sequences. The form below creates a single-step email campaign and sends it
-          immediately.
+          Multi-step email sequences. Create a draft, build the sequence, then launch — the cron
+          fires due steps every five minutes.
         </p>
       </div>
 
@@ -47,7 +47,7 @@ export default async function CampaignsPage() {
             <EmptyState
               icon={Mail}
               title="No campaigns yet"
-              description="Create your first campaign on the right to send a one-shot email blast."
+              description="Create a draft on the right, add steps, then launch when you're ready."
             />
           ) : (
             <ul className="grid gap-3">
@@ -75,7 +75,7 @@ export default async function CampaignsPage() {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>New campaign</CardTitle>
+            <CardTitle>New draft</CardTitle>
           </CardHeader>
           <CardContent>
             <NewCampaignForm apps={appOptions} />
