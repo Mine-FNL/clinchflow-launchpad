@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
+import { getCampaignTemplate } from "@/lib/campaign-templates";
 
 export interface CampaignActionResult {
   ok: boolean;
@@ -194,6 +195,51 @@ export async function deleteCampaignStep(formData: FormData): Promise<CampaignAc
     .delete()
     .eq("id", stepId)
     .eq("campaign_id", campaignId);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath(`/dashboard/campaigns/${campaignId}`);
+  return { ok: true };
+}
+
+export async function applyCampaignTemplate(formData: FormData): Promise<CampaignActionResult> {
+  const campaignId = String(formData.get("campaign_id") ?? "");
+  const templateId = String(formData.get("template_id") ?? "");
+  if (!campaignId) return { ok: false, error: "Missing campaign id." };
+
+  const template = getCampaignTemplate(templateId);
+  if (!template) return { ok: false, error: "Unknown template." };
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const check = await assertCampaignBelongsToOrg(campaignId, org.id);
+  if (!check.ok || !check.campaign) return { ok: false, error: "Campaign not found." };
+  if (check.campaign.status !== "draft" && check.campaign.status !== "paused") {
+    return { ok: false, error: "Pause the campaign before applying a template." };
+  }
+
+  const supabase = await createClient();
+
+  // Refuse to apply to a campaign that already has steps; templates are a
+  // starting point, not an "append" tool. Returning an error rather than
+  // silently merging keeps the UX predictable.
+  const { count: existing } = await supabase
+    .from("campaign_steps")
+    .select("id", { count: "exact", head: true })
+    .eq("campaign_id", campaignId);
+  if ((existing ?? 0) > 0) {
+    return { ok: false, error: "This campaign already has steps. Delete them first." };
+  }
+
+  const rows = template.steps.map((step, index) => ({
+    campaign_id: campaignId,
+    step_order: index + 1,
+    delay_hours: step.delayHours,
+    subject: step.subject,
+    body: step.body,
+  }));
+
+  const { error } = await supabase.from("campaign_steps").insert(rows);
   if (error) return { ok: false, error: error.message };
 
   revalidatePath(`/dashboard/campaigns/${campaignId}`);

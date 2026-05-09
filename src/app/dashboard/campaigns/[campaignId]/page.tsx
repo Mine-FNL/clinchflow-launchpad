@@ -15,6 +15,7 @@ import { CampaignControls } from "./campaign-controls";
 import { DeleteStepButton } from "./delete-step-button";
 import { MoveStepButtons } from "./move-step-buttons";
 import { StepPreview } from "./step-preview";
+import { TemplatePicker } from "./template-picker";
 
 interface CampaignRow {
   id: string;
@@ -234,11 +235,15 @@ export default async function CampaignDetailPage({
             </p>
           </div>
           {stepRows.length === 0 ? (
-            <Card>
-              <CardContent className="py-10 text-center text-sm text-muted-foreground">
-                No steps yet. Add the first one on the right.
-              </CardContent>
-            </Card>
+            canEditSteps ? (
+              <TemplatePicker campaignId={campaign.id} />
+            ) : (
+              <Card>
+                <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                  No steps yet.
+                </CardContent>
+              </Card>
+            )
           ) : (
             stepRows.map((step, index) => (
               <Card key={step.id}>

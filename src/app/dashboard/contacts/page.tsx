@@ -7,9 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/supabase/queries";
-import { formatDate } from "@/lib/utils";
 
-import { DeleteContactButton } from "./delete-contact-button";
+import { ContactsTable } from "./contacts-table";
 import { ImportContactsForm } from "./import-contacts-form";
 import { NewContactForm } from "./new-contact-form";
 
@@ -121,38 +120,7 @@ export default async function ContactsPage({
             />
           ) : (
             <>
-              <div className="overflow-hidden rounded-lg border bg-card">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <tr>
-                      <th className="px-4 py-3">Email</th>
-                      <th className="px-4 py-3">Name</th>
-                      <th className="px-4 py-3">Company</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Added</th>
-                      <th className="px-4 py-3" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {rows.map((c) => (
-                      <tr key={c.id}>
-                        <td className="px-4 py-3 font-medium">{c.email ?? "—"}</td>
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {[c.first_name, c.last_name].filter(Boolean).join(" ") || "—"}
-                        </td>
-                        <td className="px-4 py-3 text-muted-foreground">{c.company ?? "—"}</td>
-                        <td className="px-4 py-3 capitalize text-muted-foreground">{c.status}</td>
-                        <td className="px-4 py-3 text-muted-foreground">
-                          {formatDate(c.created_at)}
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <DeleteContactButton contactId={c.id} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <ContactsTable rows={rows} />
               {nextHref ? (
                 <div className="flex justify-center pt-1">
                   <Link

@@ -69,6 +69,33 @@ export async function deleteContact(formData: FormData): Promise<ContactActionRe
   return { ok: true };
 }
 
+export async function deleteContactsBulk(formData: FormData): Promise<ContactActionResult> {
+  const idsRaw = formData.getAll("ids");
+  const ids = idsRaw
+    .map((v) => String(v))
+    .filter((v) => v.length > 0)
+    // Cap the batch so a runaway form post can't ask us to delete the
+    // entire workspace's contact list in one round-trip.
+    .slice(0, 1000);
+  if (ids.length === 0) return { ok: false, error: "Nothing selected." };
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const supabase = await createClient();
+  const { error, count } = await supabase
+    .from("contacts")
+    .delete({ count: "exact" })
+    .eq("organization_id", org.id)
+    .in("id", ids);
+
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/dashboard/contacts");
+  revalidatePath("/dashboard");
+  return { ok: true, inserted: count ?? ids.length };
+}
+
 const CSV_FIELDS = [
   "email",
   "first_name",
