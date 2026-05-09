@@ -253,6 +253,17 @@ export async function applyCampaignTemplate(formData: FormData): Promise<Campaig
 export async function launchCampaign(formData: FormData): Promise<CampaignActionResult> {
   const campaignId = String(formData.get("campaign_id") ?? "");
   const audience = String(formData.get("audience") ?? "new"); // "new" | "all"
+  // Optional comma- / whitespace-separated tag list; matches contacts that
+  // have at least one of these tags (Postgres array overlap operator).
+  const tagsRaw = String(formData.get("tags_any") ?? "");
+  const requireTags = Array.from(
+    new Set(
+      tagsRaw
+        .split(/[,\s]+/)
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ).slice(0, 20);
   if (!campaignId) return { ok: false, error: "Missing campaign id." };
 
   if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
@@ -311,6 +322,11 @@ export async function launchCampaign(formData: FormData): Promise<CampaignAction
     contactQuery = contactQuery.eq("status", "new");
   } else {
     contactQuery = contactQuery.in("status", ["new", "contacted", "replied", "qualified"]);
+  }
+  if (requireTags.length > 0) {
+    // PostgREST `overlaps` translates to the && array operator, so a contact
+    // matches if it has at least one of the supplied tags.
+    contactQuery = contactQuery.overlaps("tags", requireTags);
   }
   const { data: contacts, error: contactsError } = await contactQuery;
   if (contactsError) return { ok: false, error: contactsError.message };

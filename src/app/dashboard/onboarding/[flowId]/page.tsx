@@ -224,7 +224,14 @@ export default async function FlowDetailPage({ params }: { params: Promise<{ flo
                     totalSteps === 0 ? 0 : Math.round((row.completed / totalSteps) * 100);
                   return (
                     <tr key={row.contact_id}>
-                      <td className="px-4 py-3 font-medium">{row.label}</td>
+                      <td className="px-4 py-3 font-medium">
+                        <Link
+                          href={`/dashboard/onboarding/${flow.id}/${row.contact_id}`}
+                          className="hover:underline"
+                        >
+                          {row.label}
+                        </Link>
+                      </td>
                       <td className="px-4 py-3 text-muted-foreground">
                         <div className="flex items-center gap-3">
                           <div className="h-1.5 w-24 overflow-hidden rounded-full bg-muted">

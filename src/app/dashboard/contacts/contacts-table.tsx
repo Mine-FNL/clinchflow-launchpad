@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/toast";
 import { formatDate } from "@/lib/utils";
 
-import { deleteContact, deleteContactsBulk } from "./actions";
+import { deleteContact, deleteContactsBulk, setContactTags } from "./actions";
 
 interface ContactRow {
   id: string;
@@ -17,6 +18,7 @@ interface ContactRow {
   last_name: string | null;
   company: string | null;
   status: string;
+  tags: string[] | null;
   created_at: string;
 }
 
@@ -120,6 +122,7 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
               <th className="px-4 py-3">Name</th>
               <th className="px-4 py-3">Company</th>
               <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">Tags</th>
               <th className="px-4 py-3">Added</th>
               <th className="px-4 py-3" />
             </tr>
@@ -144,6 +147,9 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{c.company ?? "—"}</td>
                   <td className="px-4 py-3 capitalize text-muted-foreground">{c.status}</td>
+                  <td className="px-4 py-3">
+                    <TagCell contactId={c.id} initialTags={c.tags ?? []} />
+                  </td>
                   <td className="px-4 py-3 text-muted-foreground">{formatDate(c.created_at)}</td>
                   <td className="px-4 py-3 text-right">
                     <ConfirmButton
@@ -160,5 +166,83 @@ export function ContactsTable({ rows }: { rows: ContactRow[] }) {
         </table>
       </div>
     </div>
+  );
+}
+
+function TagCell({ contactId, initialTags }: { contactId: string; initialTags: string[] }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [editing, setEditing] = useState(false);
+  const [tags, setTagsState] = useState(initialTags);
+  const [pending, setPending] = useState(false);
+
+  async function save(raw: string) {
+    setPending(true);
+    const formData = new FormData();
+    formData.set("id", contactId);
+    formData.set("tags", raw);
+    const result = await setContactTags(formData);
+    setPending(false);
+    if (!result.ok) {
+      toast({
+        description: result.error ?? "Couldn't save tags.",
+        variant: "destructive",
+      });
+      return;
+    }
+    setTagsState(
+      Array.from(
+        new Set(
+          raw
+            .split(/[,\s]+/)
+            .map((t) => t.trim().toLowerCase())
+            .filter(Boolean),
+        ),
+      ),
+    );
+    setEditing(false);
+    router.refresh();
+  }
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        className="flex flex-wrap items-center gap-1 rounded-md text-start text-xs text-muted-foreground hover:text-foreground"
+      >
+        {tags.length === 0 ? (
+          <span className="italic">add tags</span>
+        ) : (
+          tags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground"
+            >
+              {tag}
+            </span>
+          ))
+        )}
+      </button>
+    );
+  }
+
+  return (
+    <Input
+      autoFocus
+      defaultValue={tags.join(", ")}
+      placeholder="vip, qatar"
+      disabled={pending}
+      className="h-8 text-xs"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setEditing(false);
+        }
+      }}
+      onBlur={(event) => {
+        if (pending) return;
+        void save(event.currentTarget.value);
+      }}
+    />
   );
 }

@@ -182,3 +182,37 @@ export async function importContactsCsv(formData: FormData): Promise<ContactActi
   revalidatePath("/dashboard");
   return { ok: true, inserted: count ?? valid.length, skipped };
 }
+
+/**
+ * Replaces the tag list on a contact. `tags` is a comma- or
+ * whitespace-separated string; we lowercase + dedupe + drop blanks. Used
+ * by the inline tag editor on the contacts table.
+ */
+export async function setContactTags(formData: FormData): Promise<ContactActionResult> {
+  const id = String(formData.get("id") ?? "");
+  const raw = String(formData.get("tags") ?? "");
+  if (!id) return { ok: false, error: "Missing contact id." };
+
+  const tags = Array.from(
+    new Set(
+      raw
+        .split(/[,\s]+/)
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ).slice(0, 20);
+
+  const org = await getCurrentOrg();
+  if (!org) return { ok: false, error: "No workspace found." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contacts")
+    .update({ tags })
+    .eq("id", id)
+    .eq("organization_id", org.id);
+  if (error) return { ok: false, error: error.message };
+
+  revalidatePath("/dashboard/contacts");
+  return { ok: true };
+}

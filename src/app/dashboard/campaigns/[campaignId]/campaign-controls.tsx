@@ -16,6 +16,7 @@ interface Props {
 export function CampaignControls({ campaignId, status, hasSteps }: Props) {
   const router = useRouter();
   const [audience, setAudience] = useState<"new" | "all">("new");
+  const [tagsAny, setTagsAny] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -87,9 +88,17 @@ export function CampaignControls({ campaignId, status, hasSteps }: Props) {
                 <option value="new">Audience: new contacts</option>
                 <option value="all">Audience: all active</option>
               </select>
+              <input
+                type="text"
+                value={tagsAny}
+                onChange={(event) => setTagsAny(event.target.value)}
+                disabled={pending}
+                placeholder="Tags (any of, optional)"
+                className="flex h-9 rounded-md border border-input bg-background px-2 text-xs"
+              />
               <Button
                 size="sm"
-                onClick={() => dispatch(launchCampaign, { audience })}
+                onClick={() => dispatch(launchCampaign, { audience, tags_any: tagsAny.trim() })}
                 disabled={pending || !hasSteps}
               >
                 {pending ? "…" : status === "draft" ? "Launch" : "Resume + enroll"}

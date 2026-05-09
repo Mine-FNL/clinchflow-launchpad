@@ -41,7 +41,7 @@ export default async function ContactsPage({
   const supabase = await createClient();
   let contactQuery = supabase
     .from("contacts")
-    .select("id, email, first_name, last_name, company, status, created_at")
+    .select("id, email, first_name, last_name, company, status, tags, created_at")
     .eq("organization_id", org.id)
     .order("created_at", { ascending: false })
     .limit(PAGE_SIZE);
