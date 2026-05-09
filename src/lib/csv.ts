@@ -49,9 +49,18 @@ export function parseCsv(text: string): string[][] {
 // Encodes a single field per RFC-4180: wrap in quotes when the value contains
 // a delimiter, quote, or newline, and escape internal quotes by doubling them.
 // Plain values pass through unchanged.
+//
+// Also guards against CSV formula injection (CWE-1236): if a field starts with
+// =, +, -, @, tab, or carriage return, Excel/Sheets will evaluate it as a
+// formula on open. Prefix those with a single quote so the spreadsheet treats
+// them as literal text. The leading `'` is invisible to most readers and is
+// the standard mitigation recommended by OWASP.
 function encodeCsvField(value: unknown): string {
   if (value == null) return "";
-  const str = String(value);
+  let str = String(value);
+  if (str.length > 0 && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replaceAll('"', '""')}"`;
   }

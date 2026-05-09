@@ -79,6 +79,28 @@ describe("buildCsv", () => {
     expect(buildCsv(["a", "b", "c"], [[null, undefined, "x"]])).toBe("a,b,c\n,,x\n");
   });
 
+  it("guards against CSV formula injection by prefixing with a single quote", () => {
+    const csv = buildCsv(
+      ["email", "company", "note", "phone"],
+      [
+        ["=cmd|'/c calc'!A1", "+SUM(A1:A9)", "-2+3", "@SUM(1,1)"],
+        ["\tleading tab", "\rleading cr", "normal", "user=bad"],
+      ],
+    );
+    const parsed = parseCsv(csv);
+    // Header row is unchanged; every dangerous leading char gets prefixed
+    // with a single quote so spreadsheets render it as text.
+    expect(parsed[1][0]).toBe("'=cmd|'/c calc'!A1");
+    expect(parsed[1][1]).toBe("'+SUM(A1:A9)");
+    expect(parsed[1][2]).toBe("'-2+3");
+    expect(parsed[1][3]).toBe("'@SUM(1,1)");
+    expect(parsed[2][0]).toBe("'\tleading tab");
+    expect(parsed[2][1]).toBe("'\rleading cr");
+    expect(parsed[2][2]).toBe("normal");
+    // The dangerous char must be at the START of the cell. "user=bad" is fine.
+    expect(parsed[2][3]).toBe("user=bad");
+  });
+
   it("round-trips through parseCsv for normal data", () => {
     const header = ["email", "first_name", "company"];
     const rows = [
