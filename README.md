@@ -1,6 +1,6 @@
-# Clinchflow Launchpad
+# BD AI
 
-Centralized outreach + onboarding for the Clinchflow app suite. Acquire leads, run sequences, and onboard customers from one workspace, across every product you ship.
+Embeddable business-development AI: outreach + onboarding for every SaaS product you ship. Acquire leads, run compliant cold sequences, and walk converted users through per-app onboarding flows — all from one multi-tenant workspace that drops into the apps you already have.
 
 ## What this is
 
@@ -9,7 +9,7 @@ A multi-tenant Next.js app that combines:
 - **Outreach campaign manager** — multi-step sequences across email, LinkedIn, SMS
 - **Lead-to-customer pipeline** — contacts flow from cold outreach into onboarding
 - **Customer onboarding flows** — reusable checklists and welcome sequences your apps embed or link to
-- **Multi-tenant dashboard** — every Clinchflow app is registered as a tenant inside your workspace
+- **Multi-tenant dashboard** — every product you ship registers as an app inside the workspace and gets its own scoped contacts, campaigns, and onboarding flows
 
 ## Stack
 

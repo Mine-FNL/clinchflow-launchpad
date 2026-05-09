@@ -162,10 +162,10 @@ export async function createInvite(formData: FormData): Promise<InviteCreateResu
       .maybeSingle();
 
     const inviterEmail = user.email ?? "a teammate";
-    const subjectLine = `You're invited to ${org.name} on Clinchflow`;
+    const subjectLine = `You're invited to ${org.name} on BD AI`;
 
     const bodyText = [
-      `${inviterEmail} invited you to ${org.name} on Clinchflow.`,
+      `${inviterEmail} invited you to ${org.name} on BD AI.`,
       "",
       `Accept the invite: ${inviteUrl}`,
       "",
@@ -183,7 +183,7 @@ export async function createInvite(formData: FormData): Promise<InviteCreateResu
 
     const accent = normalizeBrandColor(orgRow?.brand_color ?? null);
     const bodyHtml = `
-      <p>${escapeHtml(inviterEmail)} invited you to <strong>${escapeHtml(org.name)}</strong> on Clinchflow.</p>
+      <p>${escapeHtml(inviterEmail)} invited you to <strong>${escapeHtml(org.name)}</strong> on BD AI.</p>
       <p style="margin:20px 0">
         <a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:${escapeHtml(accent)};color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Accept invite</a>
       </p>

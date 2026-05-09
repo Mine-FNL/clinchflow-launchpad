@@ -1,8 +1,8 @@
 {
-  "name": "clinchflow-launchpad",
+  "name": "bd-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "Centralized outreach + onboarding platform for the Clinchflow app suite.",
+  "description": "BD AI — embeddable business-development outreach + onboarding for the SaaS products you ship.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

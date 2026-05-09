@@ -174,7 +174,7 @@ export default async function LandingPage({
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <Rocket className="h-5 w-5 text-primary" />
-            <span>Clinchflow</span>
+            <span>BD AI</span>
           </Link>
           <nav className="flex items-center gap-2">
             <Link

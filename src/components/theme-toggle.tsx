@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 type Theme = "light" | "dark";
 
-const STORAGE_KEY = "clinchflow.theme";
+const STORAGE_KEY = "bd-ai.theme";
 
 // Computed once on the client during initial render. SSR returns "light";
 // the inline script in src/app/layout.tsx already stamped the correct

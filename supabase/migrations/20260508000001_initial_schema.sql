@@ -1,4 +1,4 @@
--- Clinchflow Launchpad — initial schema
+-- BD AI — initial schema
 -- Multi-tenant outreach + onboarding platform.
 -- Hierarchy: org -> app -> {contacts, campaigns, onboarding_flows}
 

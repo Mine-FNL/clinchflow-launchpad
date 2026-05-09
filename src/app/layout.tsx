@@ -4,11 +4,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Clinchflow Launchpad",
-    template: "%s · Clinchflow Launchpad",
+    default: "BD AI",
+    template: "%s · BD AI",
   },
   description:
-    "Centralized outreach and onboarding for the Clinchflow app suite. Acquire leads, run sequences, and onboard customers from one workspace.",
+    "Embeddable BD AI — outreach + onboarding for every SaaS product you ship. Acquire, convert, and onboard from one multi-tenant workspace.",
 };
 
 // Runs before paint: reads the stored preference (or falls back to the
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 // matches the user's choice. Tailwind's darkMode: ["class"] picks it up.
 const NO_FLASH_THEME_SCRIPT = `(() => {
   try {
-    const stored = window.localStorage.getItem("clinchflow.theme");
+    const stored = window.localStorage.getItem("bd-ai.theme");
     const theme =
       stored === "light" || stored === "dark"
         ? stored

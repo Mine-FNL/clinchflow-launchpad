@@ -9,7 +9,7 @@ export default function PrivacyPage() {
       <p className="mt-2 text-sm text-muted-foreground">Last updated: 2026-05-09</p>
 
       <p className="mt-6">
-        This policy describes how Clinchflow Launchpad collects, uses, and protects information.
+        This policy describes how BD AI collects, uses, and protects information.
       </p>
 
       <h2 className="mt-8 text-xl font-semibold">1. What we collect</h2>
@@ -42,8 +42,8 @@ export default function PrivacyPage() {
       <h2 className="mt-6 text-xl font-semibold">4. Data subject rights</h2>
       <p className="mt-2">
         You can export or delete workspace data at any time. For personal data of your contacts
-        (e.g. GDPR / CCPA requests), email <code>privacy@clinchflow.example</code> and we will
-        action requests within 30 days.
+        (e.g. GDPR / CCPA requests), email <code>privacy@bd-ai.example</code> and we will action
+        requests within 30 days.
       </p>
 
       <h2 className="mt-6 text-xl font-semibold">5. Security</h2>
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
 
       <h2 className="mt-6 text-xl font-semibold">6. Contact</h2>
       <p className="mt-2">
-        Questions about this policy can be sent to <code>privacy@clinchflow.example</code>.
+        Questions about this policy can be sent to <code>privacy@bd-ai.example</code>.
       </p>
 
       <p className="mt-10 text-sm text-muted-foreground">

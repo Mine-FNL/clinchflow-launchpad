@@ -9,9 +9,9 @@ export default function TermsPage() {
       <p className="mt-2 text-sm text-muted-foreground">Last updated: 2026-05-09</p>
 
       <p className="mt-6">
-        These Terms of Service (the &quot;Terms&quot;) govern your access to and use of Clinchflow
-        Launchpad (the &quot;Service&quot;). By creating an account or otherwise using the Service,
-        you agree to these Terms.
+        These Terms of Service (the &quot;Terms&quot;) govern your access to and use of BD AI (the
+        &quot;Service&quot;). By creating an account or otherwise using the Service, you agree to
+        these Terms.
       </p>
 
       <h2 className="mt-8 text-xl font-semibold">1. Accounts</h2>
@@ -47,7 +47,7 @@ export default function TermsPage() {
 
       <h2 className="mt-6 text-xl font-semibold">6. Contact</h2>
       <p className="mt-2">
-        Questions about these Terms can be sent to <code>support@clinchflow.example</code>.
+        Questions about these Terms can be sent to <code>support@bd-ai.example</code>.
       </p>
 
       <p className="mt-10 text-sm text-muted-foreground">

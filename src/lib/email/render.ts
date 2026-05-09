@@ -104,7 +104,7 @@ export function wrapEmailHtml(args: {
       </tr>
       <tr>
         <td style="padding:12px 4px 0 4px;font-size:11px;color:#94a3b8">
-          Sent with Clinchflow.
+          Sent with BD AI.
         </td>
       </tr>
     </table>

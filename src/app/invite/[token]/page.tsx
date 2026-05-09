@@ -61,7 +61,7 @@ export default async function InviteAcceptPage({ params }: { params: Promise<{ t
         <div className="container flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <Rocket className="h-5 w-5 text-primary" />
-            <span>Clinchflow</span>
+            <span>BD AI</span>
           </Link>
         </div>
       </header>

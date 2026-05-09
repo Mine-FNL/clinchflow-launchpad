@@ -69,7 +69,7 @@ const en: Dictionary = {
   heroEyebrow: "Outreach + Onboarding",
   heroTitle: "Acquire, convert, and onboard — for every app you ship.",
   heroSubtitle:
-    "Clinchflow gives a multi-product team one workspace to run cold outreach, see who replied, and walk them through a per-app onboarding flow. Compliant by default, wired to Postgres + Resend, ready to drop into the apps you already have.",
+    "BD AI gives a multi-product team one workspace to run cold outreach, see who replied, and walk them through a per-app onboarding flow. Compliant by default, wired to Postgres + Resend, ready to drop into the apps you already have.",
   heroPrimary: "Start free",
   heroSecondary: "Sign in",
   heroFootnote: "Free during the beta · No credit card required",
@@ -97,7 +97,7 @@ const en: Dictionary = {
   finalCtaBody:
     "Ship the next product faster. Plug it into your launchpad and let outreach + onboarding follow the user, not the codebase.",
   finalCtaPrimary: "Start free",
-  footerCopy: "Clinchflow.",
+  footerCopy: "BD AI.",
   footerTerms: "Terms",
   footerPrivacy: "Privacy",
   langToggleEnglish: "English",
@@ -119,7 +119,7 @@ const ar: Dictionary = {
   heroEyebrow: "التواصل وتأهيل العملاء",
   heroTitle: "اجذب العملاء، وحوّلهم، وأهّلهم — لكل تطبيق تطلقه.",
   heroSubtitle:
-    "يمنح Clinchflow الفِرَق التي تطلق منتجات متعددة مساحة عمل واحدة لإدارة حملات التواصل البارد، ومعرفة من ردّ، وإرشادهم خلال تدفق تأهيل خاص بكل تطبيق. متوافق افتراضياً، مدعوم بـ Postgres و Resend، وجاهز للدمج في تطبيقاتك الحالية.",
+    "يمنح BD AI الفِرَق التي تطلق منتجات متعددة مساحة عمل واحدة لإدارة حملات التواصل البارد، ومعرفة من ردّ، وإرشادهم خلال تدفق تأهيل خاص بكل تطبيق. متوافق افتراضياً، مدعوم بـ Postgres و Resend، وجاهز للدمج في تطبيقاتك الحالية.",
   heroPrimary: "ابدأ مجاناً",
   heroSecondary: "تسجيل الدخول",
   heroFootnote: "مجاني خلال فترة التجربة · لا حاجة لبطاقة ائتمانية",
@@ -147,7 +147,7 @@ const ar: Dictionary = {
   finalCtaBody:
     "أطلق منتجك التالي بشكل أسرع. اربطه بمنصة الإطلاق ودع التواصل والتأهيل يتبعان المستخدم، لا الكود.",
   finalCtaPrimary: "ابدأ مجاناً",
-  footerCopy: "Clinchflow.",
+  footerCopy: "BD AI.",
   footerTerms: "الشروط",
   footerPrivacy: "الخصوصية",
   langToggleEnglish: "English",

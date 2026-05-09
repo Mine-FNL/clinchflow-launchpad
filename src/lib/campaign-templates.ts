@@ -104,7 +104,7 @@ const POST_DEMO_FOLLOWUP: CampaignTemplate = {
         "Quick recap of what we discussed:",
         "",
         "• [Their problem in one line]",
-        "• [Where Clinchflow fits in their stack]",
+        "• [Where BD AI fits in their stack]",
         "• [Any open question they raised]",
         "",
         "Next step on my side: [what you said you'd do]. On your side: [what they said they'd do].",

@@ -14,7 +14,7 @@ export default function NotFound() {
         <div className="container flex h-16 items-center">
           <Link href="/" className="flex items-center gap-2 font-semibold">
             <Rocket className="h-5 w-5 text-primary" />
-            <span>Clinchflow Launchpad</span>
+            <span>BD AI</span>
           </Link>
         </div>
       </header>
