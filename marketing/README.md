@@ -17,7 +17,7 @@ All launch-day deliverables for BD AI (`https://bd-ai-lemon.vercel.app`, repo `M
 | `INFOGRAPHIC.jpg` | 1792×2400 PNG | 5-step "How BD AI works" flow for sales decks / blog / LinkedIn carousels |
 | `VIDEO_THUMBNAIL.jpg` | 2752×1536 PNG | YouTube / X video thumbnail |
 | `TEASER.mp4` | 1366×768 MP4 (6s) | Sample teaser clip — operator extends to 60–90s using VIDEO_SCRIPT.md |
-| `_render_investor_docx.py` | Python | Re-render the investor one-pager from the Markdown source |
+| `scripts/render_investor_docx.py` | Python | Re-render the investor one-pager from the Markdown source |
 
 ## Suggested distribution sequence
 
@@ -48,7 +48,7 @@ All launch-day deliverables for BD AI (`https://bd-ai-lemon.vercel.app`, repo `M
 
 ```bash
 cd marketing
-python3 _render_investor_docx.py
+python3 ../scripts/render_investor_docx.py
 # → writes INVESTOR_ONE_PAGER.docx
 ```
 

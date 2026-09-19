@@ -3,6 +3,11 @@
 
 Style: clean, business-formal, investor-grade. One page if possible (the
 markdown source is intentionally short). Two pages is acceptable.
+
+Usage:
+    python3 scripts/render_investor_docx.py
+    # reads marketing/INVESTOR_ONE_PAGER.md
+    # writes marketing/INVESTOR_ONE_PAGER.docx
 """
 
 import re
@@ -12,8 +17,9 @@ from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Pt, RGBColor, Inches
 
-SRC = Path(__file__).parent / "INVESTOR_ONE_PAGER.md"
-OUT = Path(__file__).parent / "INVESTOR_ONE_PAGER.docx"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC = REPO_ROOT / "marketing" / "INVESTOR_ONE_PAGER.md"
+OUT = REPO_ROOT / "marketing" / "INVESTOR_ONE_PAGER.docx"
 
 NAVY = RGBColor(0x0F, 0x1F, 0x47)
 ACCENT = RGBColor(0x7C, 0x3A, 0xED)  # the same purple used in the app
