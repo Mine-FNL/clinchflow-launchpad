@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getDeploymentVersion, getDiagnosticsToken } from "@/lib/env";
+import { getDeploymentVersion } from "@/lib/env";
+import { checkBearerSecret } from "@/lib/auth";
 
 // Operational diagnostics for the deploy agent / on-call engineer. Returns
 // which integrations are wired (booleans only — never values), the deployed
@@ -12,12 +13,8 @@ import { getDeploymentVersion, getDiagnosticsToken } from "@/lib/env";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-async function authorize(request: NextRequest): Promise<{ ok: boolean; configured: boolean }> {
-  const secret = getDiagnosticsToken();
-  if (!secret) return { ok: false, configured: false };
-  const auth = request.headers.get("authorization");
-  if (!auth) return { ok: false, configured: true };
-  return { ok: auth === `Bearer ${secret}`, configured: true };
+function authorize(request: NextRequest): { ok: boolean; configured: boolean } {
+  return checkBearerSecret(request, "DIAGNOSTICS_TOKEN");
 }
 
 async function pingDatabase(): Promise<boolean> {
@@ -36,7 +33,7 @@ async function pingDatabase(): Promise<boolean> {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await authorize(request);
+  const auth = authorize(request);
   if (!auth.configured) {
     return NextResponse.json(
       { error: "diagnostics not configured" },

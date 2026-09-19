@@ -194,9 +194,7 @@ function normalizeTags(raw: string): string[] {
   ).slice(0, 20);
 }
 
-export async function addTagsToContactsBulk(
-  formData: FormData,
-): Promise<ContactActionResult> {
+export async function addTagsToContactsBulk(formData: FormData): Promise<ContactActionResult> {
   const idsRaw = formData.getAll("ids");
   const ids = idsRaw
     .map((v) => String(v))

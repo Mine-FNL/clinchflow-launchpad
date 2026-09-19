@@ -209,18 +209,50 @@ RLS policies use the `is_org_member(uuid)` and `is_org_admin(uuid)` helpers — 
 
 ## Scripts
 
-| Command                | Description                          |
-| ---------------------- | ------------------------------------ |
-| `npm run dev`          | Start the dev server                 |
-| `npm run build`        | Production build                     |
-| `npm run start`        | Start the production server          |
-| `npm run lint`         | ESLint                               |
-| `npm run typecheck`    | `tsc --noEmit`                       |
-| `npm test`             | Run Vitest unit tests once           |
-| `npm run test:watch`   | Run Vitest in watch mode             |
-| `npm run format`       | Prettier write                       |
-| `npm run format:check` | Prettier check (used in CI)          |
-| `npm run db:types`     | Regenerate Supabase TypeScript types |
+| Command                 | Description                          |
+| ----------------------- | ------------------------------------ |
+| `npm run dev`           | Start the dev server                 |
+| `npm run build`         | Production build                     |
+| `npm run start`         | Start the production server          |
+| `npm run lint`          | ESLint                               |
+| `npm run typecheck`     | `tsc --noEmit`                       |
+| `npm test`              | Run Vitest unit tests once           |
+| `npm run test:watch`    | Run Vitest in watch mode             |
+| `npm run test:coverage` | Run tests + v8 coverage (gated)      |
+| `npm run format`        | Prettier write                       |
+| `npm run format:check`  | Prettier check (used in CI)          |
+| `npm run db:types`      | Regenerate Supabase TypeScript types |
+
+## Production hardening
+
+What's already locked down in `next.config.ts` + the codebase:
+
+- **Security headers on every response** — HSTS (2y, includeSubDomains),
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`, restrictive
+  `Permissions-Policy`, and a strict `Content-Security-Policy` with a
+  per-request nonce (no `'unsafe-inline'` for scripts).
+- **`X-Powered-By` removed** — Next.js fingerprinting is suppressed.
+- **Fail-fast env validation** — missing required vars throw a clear
+  `"Missing required environment variable: …"` instead of a cryptic
+  SDK error. Helpers in `src/lib/env.ts`; locked in by
+  `src/lib/env.test.ts`.
+- **Bounded cron + diagnostics auth** — single bearer-secret helper
+  (`src/lib/auth.ts`) shared between `/api/cron/sequencer` and
+  `/api/diagnostics`. Returns 503 when the env var is unset so
+  operators can tell a deploy misconfiguration from a missing
+  credential. Tests in `src/lib/auth.test.ts`.
+- **Rate limiting** — best-effort sliding-window per IP on
+  `/u/`, `/o/`, `/invite/`, `/auth/callback`. Swap the `Map` in
+  `src/lib/rate-limit.ts` for Upstash / Vercel KV on multi-region
+  deploys.
+- **Service-role discipline** — every `createAdminClient()` call site is
+  token / signature / bearer gated. Dashboard actions use the
+  user-context client (RLS-bound). `SECURITY.md` documents the threat
+  model and the deploy-time checklist.
+- **`/robots.txt` and `/sitemap.xml`** — public marketing pages
+  indexable; everything else (auth, dashboard, public-onboarding,
+  API, healthz) disallowed.
 
 ## Signup → workspace
 

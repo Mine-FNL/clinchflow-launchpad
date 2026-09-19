@@ -56,7 +56,10 @@ export function DashboardNav({
   async function signOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    window.location.href = "/login";
+    // Full reload after sign-out so server components re-evaluate the
+    // session cookie and don't briefly render the dashboard skeleton.
+    router.push("/login");
+    router.refresh();
   }
 
   function handleSwitch(event: React.ChangeEvent<HTMLSelectElement>) {

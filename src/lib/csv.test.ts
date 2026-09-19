@@ -70,9 +70,7 @@ describe("buildCsv", () => {
         ["Beta", "line one\nline two"],
       ],
     );
-    expect(csv).toBe(
-      'company,note\n"Acme, Inc.","She said ""hi"""\nBeta,"line one\nline two"\n',
-    );
+    expect(csv).toBe('company,note\n"Acme, Inc.","She said ""hi"""\nBeta,"line one\nline two"\n');
   });
 
   it("renders null and undefined as empty cells", () => {

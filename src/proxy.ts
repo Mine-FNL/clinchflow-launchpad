@@ -56,10 +56,36 @@ function applyRateLimit(request: NextRequest): NextResponse | null {
   });
 }
 
+// Mints a fresh CSP nonce per request. The nonce is stamped on:
+//   - the outgoing request headers (consumed by layouts / server components
+//     via `headers()` so they can pass it to <Script nonce={...} />), and
+//   - the response's `Content-Security-Policy` header (the script-src
+//     `'nonce-<value>'` directive opens a one-shot exception for that
+//     specific inline block).
+//
+// Using a per-request nonce means `'unsafe-inline'` can stay out of the
+// global CSP, which is the whole point — it removes an entire class of
+// stored XSS paths through inline event handlers like onclick="...".
+function mintCspNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  // base64url without padding keeps the header ASCII-clean.
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
 export async function proxy(request: NextRequest) {
   const limited = applyRateLimit(request);
   if (limited) return limited;
-  return updateSession(request);
+
+  // Always mint a nonce, even for routes that aren't under the strict CSP
+  // matchers — keeps header parsing uniform and avoids accidental leaks.
+  const nonce = mintCspNonce();
+  const forwardedHeaders = new Headers(request.headers);
+  forwardedHeaders.set("x-csp-nonce", nonce);
+
+  return updateSession(request, forwardedHeaders, nonce);
 }
 
 export const config = {

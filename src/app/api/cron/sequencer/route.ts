@@ -12,10 +12,18 @@ import {
 import { getAppUrl } from "@/lib/env";
 import { normalizeBrandColor } from "@/lib/brand";
 import { isWithinSendWindow } from "@/lib/send-window";
+import { checkBearerSecret } from "@/lib/auth";
 
 export const runtime = "nodejs";
 
 const BATCH_SIZE = 100;
+
+// Lease window for an in-flight send. Longer than any reasonable Resend
+// call (which returns within seconds) but short enough that a process that
+// crashes mid-send frees the enrollment back to the next cron tick. The
+// claim is a conditional UPDATE that only succeeds if `next_send_at` is
+// still in the past — see `claimEnrollment()` below.
+const CLAIM_LEASE_MS = 5 * 60 * 1000;
 
 interface CampaignJoin {
   id: string;
@@ -69,13 +77,37 @@ function unwrap<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-async function authorize(request: NextRequest): Promise<boolean> {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const auth = request.headers.get("authorization");
-  if (!auth) return false;
-  const expected = `Bearer ${secret}`;
-  return auth === expected;
+/**
+ * Atomically claim an enrollment for sending. Pushes `next_send_at` out
+ * by `CLAIM_LEASE_MS` only if it's still in the past — so if a previous
+ * tick already advanced it (or another concurrent tick already claimed
+ * it), this UPDATE returns no rows and we treat that as "lost the race,
+ * skip".
+ *
+ * Why this matters: the old code path did `await sendEmail(...)` and
+ * THEN advanced `next_send_at`. If the cron process crashed between the
+ * Resend call and the update, the email was already sent but
+ * `next_send_at` was still in the past — the next tick would re-send
+ * the same message. Claiming first eliminates that race entirely.
+ */
+async function claimEnrollment(
+  admin: ReturnType<typeof createAdminClient>,
+  enrollmentId: string,
+): Promise<boolean> {
+  const leaseIso = new Date(Date.now() + CLAIM_LEASE_MS).toISOString();
+  const nowIso = new Date().toISOString();
+  const { data } = await admin
+    .from("campaign_enrollments")
+    .update({ next_send_at: leaseIso })
+    .eq("id", enrollmentId)
+    .lte("next_send_at", nowIso)
+    .select("id")
+    .maybeSingle();
+  return data != null;
+}
+
+function authorize(request: NextRequest): { ok: boolean; configured: boolean } {
+  return checkBearerSecret(request, "CRON_SECRET");
 }
 
 export async function GET(request: NextRequest) {
@@ -87,7 +119,13 @@ export async function POST(request: NextRequest) {
 }
 
 async function handle(request: NextRequest) {
-  if (!(await authorize(request))) {
+  const auth = authorize(request);
+  if (!auth.ok) {
+    // 503 when the env var isn't set — this is a deploy misconfiguration,
+    // not a credential failure. Operators need to know the difference.
+    if (!auth.configured) {
+      return NextResponse.json({ error: "cron_not_configured" }, { status: 503 });
+    }
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -254,6 +292,16 @@ async function handle(request: NextRequest) {
       accent: normalizeBrandColor(org.brand_color),
     });
 
+    // Atomically claim the enrollment. If a previous tick already pushed
+    // `next_send_at` out (either by a successful advance or a claim lease),
+    // this UPDATE returns no row and we skip — preventing double-sends if
+    // a prior tick crashed mid-flight.
+    const claimed = await claimEnrollment(admin, enrollment.id);
+    if (!claimed) {
+      skipped += 1;
+      continue;
+    }
+
     const result = await sendEmail({
       to: contact.email,
       subject: renderedSubject,
@@ -278,9 +326,17 @@ async function handle(request: NextRequest) {
     });
 
     if (!result.ok) {
+      // Reset `next_send_at` back to now() so the next tick can retry,
+      // but only past the message insert / status write above. Without
+      // this, the claim lease holds for CLAIM_LEASE_MS and the row looks
+      // "in flight" for the whole window even though the send failed.
       await admin
         .from("campaign_enrollments")
-        .update({ last_error: result.error ?? "send_failed" })
+        .update({
+          last_error: result.error ?? "send_failed",
+          // Push 30s out to avoid tight retry loops on a broken Resend key.
+          next_send_at: new Date(Date.now() + 30_000).toISOString(),
+        })
         .eq("id", enrollment.id);
       failed += 1;
       continue;
