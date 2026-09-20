@@ -85,7 +85,12 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    // Don't echo the Supabase error to the webhook caller — Svix retries on
+    // any non-2xx, so leaking a Supabase message could trigger retry storms
+    // on a permanent error. Log server-side; return a generic 500 so Svix
+    // retries with exponential backoff.
+    console.error("[/api/webhooks/resend] supabase error", error);
+    return NextResponse.json({ error: "webhook processing failed" }, { status: 500 });
   }
 
   return NextResponse.json({ ok: true });

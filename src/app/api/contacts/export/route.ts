@@ -27,7 +27,11 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    // Don't echo the Supabase error to the client — it can leak schema
+    // details (column names, table names) that aid attackers. Log
+    // server-side via console.error so the dev / Sentry pipeline sees it.
+    console.error("[/api/contacts/export] supabase error", error);
+    return NextResponse.json({ error: "Failed to load contacts" }, { status: 500 });
   }
 
   const header = [

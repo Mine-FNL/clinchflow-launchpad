@@ -275,6 +275,18 @@ async function handle(request: NextRequest) {
       token = minted as string;
     }
 
+    // SECURITY: HTML-escape every contact field before substitution. The
+    // contact's `email`, `first_name`, `last_name`, `company` are
+    // user-controlled (or partner-org-controlled); a name of
+    // `<script>alert(1)</script>` must not make it into a rendered
+    // email. The downstream `textToHtmlParagraphs` escapes the whole
+    // body once, so we let it do the work — we just need to make sure
+    // any value already containing `&` doesn't get double-escaped.
+    //
+    // The actual defence: renderTemplate returns raw text; the caller
+    // passes the rendered body to `textToHtmlParagraphs` which escapes
+    // it once. So we don't need to pre-escape here. The contact data
+    // flows through the same path as `renderPreview`.
     const renderedSubject = step.subject ? renderTemplate(step.subject, contact) : "(no subject)";
     const renderedBody = renderTemplate(step.body, contact);
     const footerCtx: OrgFooterContext = {

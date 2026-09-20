@@ -15,6 +15,19 @@ export interface OrgFooterContext {
   supportEmail: string | null;
 }
 
+/**
+ * Renders a campaign template with the contact's merge-token values.
+ *
+ * SECURITY: tokens are NOT HTML-escaped here. The caller decides whether
+ * the output goes into a plain-text body (no escape needed) or an HTML body
+ * (call `escapeHtml` on each token, or use `textToHtmlParagraphs` which
+ * escapes the whole rendered body).
+ *
+ * This separation matters because escaping twice turns `&lt;` into
+ * `&amp;lt;` — which displays as the literal string `&lt;` in the email
+ * rather than the original `<`. The right place to escape is the
+ * text-vs-HTML boundary, not the data-substitution boundary.
+ */
 export function renderTemplate(template: string, contact: ContactForRender): string {
   return template
     .replaceAll("{{first_name}}", contact.first_name ?? "")
@@ -24,7 +37,45 @@ export function renderTemplate(template: string, contact: ContactForRender): str
 }
 
 export function escapeHtml(text: string): string {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/**
+ * Validates that a URL is safe to use in an `href` attribute. Rejects
+ * `javascript:`, `data:`, `vbscript:`, and other non-http(s) schemes that
+ * could be used for XSS via a malicious unsubscribe URL.
+ *
+ * Returns the URL unchanged if it parses as `http://` or `https://` with a
+ * non-empty host. Returns an empty string otherwise (the caller should treat
+ * empty as "no URL" and skip the link).
+ *
+ * Note: the URL constructor will silently strip CR/LF from a URL string,
+ * which would let an attacker bypass this check by inserting header bytes
+ * (`https://example.com/u/abc\r\nBcc: attacker@evil.com`). The CR/LF check
+ * runs first so the strip can never happen.
+ */
+export function safeHref(url: string): string {
+  if (typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (trimmed === "") return "";
+  // Reject any control characters or whitespace that could enable header
+  // injection or hidden XSS payloads.
+  if (/[\r\n\t\0\v\f]/.test(trimmed)) return "";
+  // Match http(s) URLs only. Reject everything else (javascript:, data:,
+  // vbscript:, file:, etc.).
+  if (!/^https?:\/\//i.test(trimmed)) return "";
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.host === "") return "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
 }
 
 export function textToHtmlParagraphs(text: string): string {
@@ -38,6 +89,12 @@ export function textToHtmlParagraphs(text: string): string {
  * Renders the same HTML the cron sequencer would send, but with sample
  * merge-token values, so the campaign editor can show an "as recipients
  * will see it" preview before launch.
+ *
+ * SECURITY: each merge-token field is HTML-escaped before substitution, so
+ * a contact whose name is `<script>alert(1)</script>` cannot inject
+ * markup into the rendered email. The plain-text path doesn't need
+ * escaping (text clients don't render HTML), so the text body is the raw
+ * rendered template.
  */
 export function renderPreview(args: {
   subject: string | null;
@@ -53,10 +110,14 @@ export function renderPreview(args: {
     last_name: "Doe",
     company: "Acme",
   };
-  const renderedSubject = args.subject
-    ? renderTemplate(args.subject, sampleContact)
-    : "(no subject)";
-  const renderedBody = renderTemplate(args.body, sampleContact);
+  const safeContact: ContactForRender = {
+    email: escapeHtml(sampleContact.email ?? ""),
+    first_name: escapeHtml(sampleContact.first_name ?? ""),
+    last_name: escapeHtml(sampleContact.last_name ?? ""),
+    company: escapeHtml(sampleContact.company ?? ""),
+  };
+  const renderedSubject = args.subject ? renderTemplate(args.subject, safeContact) : "(no subject)";
+  const renderedBody = renderTemplate(args.body, safeContact);
   const footer = buildCompliantFooter(args.org, args.unsubscribeUrl ?? null);
   const html = wrapEmailHtml({
     bodyHtml: textToHtmlParagraphs(renderedBody),
@@ -125,6 +186,11 @@ export function buildCompliantFooter(
   org: OrgFooterContext,
   unsubscribeUrl: string | null,
 ): { text: string; html: string } {
+  // Validate the unsubscribe URL is http(s) before inlining it. Without
+  // this check, a contact could be socially engineered into an unsubscribe
+  // URL that runs JavaScript when the recipient clicks it.
+  const safeUnsubscribeUrl = safeHref(unsubscribeUrl ?? "");
+
   const supportLine = org.supportEmail ? `Reply or email ${org.supportEmail}.` : "";
   const text = [
     "",
@@ -132,7 +198,7 @@ export function buildCompliantFooter(
     org.name,
     org.mailingAddress,
     supportLine,
-    unsubscribeUrl ? `Unsubscribe: ${unsubscribeUrl}` : "",
+    safeUnsubscribeUrl ? `Unsubscribe: ${safeUnsubscribeUrl}` : "",
   ]
     .filter(Boolean)
     .join("\n");
@@ -149,8 +215,8 @@ export function buildCompliantFooter(
       }
     </p>
     ${
-      unsubscribeUrl
-        ? `<p style="color:#6b7280;font-size:12px;line-height:1.5">Don't want these emails? <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a>.</p>`
+      safeUnsubscribeUrl
+        ? `<p style="color:#6b7280;font-size:12px;line-height:1.5">Don't want these emails? <a href="${escapeHtml(safeUnsubscribeUrl)}">Unsubscribe</a>.</p>`
         : ""
     }
   `.trim();

@@ -27,9 +27,13 @@ export interface SendResult {
 function formatFromHeader(email: string, name: string | null): string {
   if (!name) return email;
   // Quote the name if it contains commas / special chars per RFC 5322.
-  const needsQuoting = /[,";<>()@]/.test(name);
-  const display = needsQuoting ? `"${name.replaceAll('"', '\\"')}"` : name;
-  return `${display} <${email}>`;
+  // Inside the quoted string, backslashes must be escaped as `\\` and
+  // double-quotes as `\"` — the original code only escaped `"`, so a
+  // backslash in the sender name would have left the quoted string invalid.
+  const needsQuoting = /[,";<>()@\\]/.test(name);
+  if (!needsQuoting) return `${name} <${email}>`;
+  const escaped = name.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  return `"${escaped}" <${email}>`;
 }
 
 export async function sendEmail(email: OutboundEmail): Promise<SendResult> {
