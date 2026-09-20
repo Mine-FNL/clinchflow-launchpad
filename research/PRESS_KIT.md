@@ -1,6 +1,6 @@
 # BD AI — Press Kit (1-page)
 
-*Last updated: 2026-09-19. Confidential to journalists and podcasters. Use as needed; do not redistribute without attribution.*
+_Last updated: 2026-09-19. Confidential to journalists and podcasters. Use as needed; do not redistribute without attribution._
 
 ---
 
@@ -54,4 +54,4 @@ BD AI is a Next.js 16 multi-tenant workspace that takes a B2B SaaS contact from 
 
 ---
 
-*This document is provided for editorial use. Numbers and team names are placeholders for the public launch — please confirm the latest figures with founders@bd-ai.app before publishing.*
+_This document is provided for editorial use. Numbers and team names are placeholders for the public launch — please confirm the latest figures with founders@bd-ai.app before publishing._

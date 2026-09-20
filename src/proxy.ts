@@ -8,7 +8,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 // will need a shared store (Upstash Redis / Vercel KV) for hard guarantees.
 // Auth endpoints themselves (signup / login / forgot-password) are rate
 // limited by Supabase Auth — set those quotas in the Supabase dashboard.
-const RATE_LIMITED_PREFIXES: Array<{
+export const RATE_LIMITED_PREFIXES: Array<{
   prefix: string;
   windowMs: number;
   limit: number;
@@ -20,6 +20,13 @@ const RATE_LIMITED_PREFIXES: Array<{
   { prefix: "/invite/", windowMs: 60_000, limit: 30, label: "invite" },
   // Supabase auth code exchange — modest limit to deter abuse.
   { prefix: "/auth/callback", windowMs: 60_000, limit: 30, label: "auth-callback" },
+  // Bearer-secret-gated surfaces — slower limit since legitimate clients
+  // (Vercel cron, on-call engineer) call rarely. The bearer secret is
+  // the primary auth gate; this rate limit just stops a compromised
+  // secret from hammering the endpoint or a brute-force from filling
+  // logs.
+  { prefix: "/api/cron/", windowMs: 60_000, limit: 10, label: "cron" },
+  { prefix: "/api/diagnostics", windowMs: 60_000, limit: 10, label: "diagnostics" },
 ];
 
 function getClientIp(request: NextRequest): string {

@@ -90,11 +90,12 @@ export function textToHtmlParagraphs(text: string): string {
  * merge-token values, so the campaign editor can show an "as recipients
  * will see it" preview before launch.
  *
- * SECURITY: each merge-token field is HTML-escaped before substitution, so
- * a contact whose name is `<script>alert(1)</script>` cannot inject
- * markup into the rendered email. The plain-text path doesn't need
- * escaping (text clients don't render HTML), so the text body is the raw
- * rendered template.
+ * SECURITY: the rendered body flows through `textToHtmlParagraphs`
+ * (which escapes HTML) before being passed to `wrapEmailHtml`. That's
+ * the single escape point — escaping the contact fields first AND
+ * letting `textToHtmlParagraphs` escape again would produce
+ * `&amp;lt;script&amp;gt;` (the literal `&lt;script&gt;` in the
+ * email). This mirrors the cron sequencer's path exactly.
  */
 export function renderPreview(args: {
   subject: string | null;
@@ -110,14 +111,10 @@ export function renderPreview(args: {
     last_name: "Doe",
     company: "Acme",
   };
-  const safeContact: ContactForRender = {
-    email: escapeHtml(sampleContact.email ?? ""),
-    first_name: escapeHtml(sampleContact.first_name ?? ""),
-    last_name: escapeHtml(sampleContact.last_name ?? ""),
-    company: escapeHtml(sampleContact.company ?? ""),
-  };
-  const renderedSubject = args.subject ? renderTemplate(args.subject, safeContact) : "(no subject)";
-  const renderedBody = renderTemplate(args.body, safeContact);
+  const renderedSubject = args.subject
+    ? renderTemplate(args.subject, sampleContact)
+    : "(no subject)";
+  const renderedBody = renderTemplate(args.body, sampleContact);
   const footer = buildCompliantFooter(args.org, args.unsubscribeUrl ?? null);
   const html = wrapEmailHtml({
     bodyHtml: textToHtmlParagraphs(renderedBody),

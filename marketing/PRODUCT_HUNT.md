@@ -13,15 +13,15 @@
 
 ### Alternative taglines
 
-| Length | Tagline |
-|---|---|
-| 53 | Outbound + onboarding for B2B SaaS, one workspace |
-| 41 | Outreach + Userflow, in one workspace |
-| 39 | The workspace your SDRs actually need |
-| 42 | Reply → onboarded. Not reply → black hole. |
-| 49 | Cold email to onboarded customer, one dashboard |
-| 28 | Outreach + onboarding = one |
-| 52 | Multi-tenant outbound for B2B SaaS teams |
+| Length | Tagline                                           |
+| ------ | ------------------------------------------------- |
+| 53     | Outbound + onboarding for B2B SaaS, one workspace |
+| 41     | Outreach + Userflow, in one workspace             |
+| 39     | The workspace your SDRs actually need             |
+| 42     | Reply → onboarded. Not reply → black hole.        |
+| 49     | Cold email to onboarded customer, one dashboard   |
+| 28     | Outreach + onboarding = one                       |
+| 52     | Multi-tenant outbound for B2B SaaS teams          |
 
 ---
 
@@ -121,13 +121,13 @@ Email founders@bd-ai.app with feedback, LOIs, or just to say hi.
 
 ## Gallery image descriptions (4-5 images, 1270×760 px)
 
-| # | Image | Purpose |
-|---|---|---|
-| 1 | Logo + tagline "Outbound + onboarding for B2B SaaS, one workspace" | Hero / brand |
-| 2 | Dashboard screenshot (blur sensitive data) | Product demo |
-| 3 | Campaign detail with reply in inbox | "Reply-aware" feature |
-| 4 | Public `/o/[token]` onboarding viewer | Onboarding feature |
-| 5 | Org → Apps → Contacts tree visual | Multi-tenant feature |
+| #   | Image                                                              | Purpose               |
+| --- | ------------------------------------------------------------------ | --------------------- |
+| 1   | Logo + tagline "Outbound + onboarding for B2B SaaS, one workspace" | Hero / brand          |
+| 2   | Dashboard screenshot (blur sensitive data)                         | Product demo          |
+| 3   | Campaign detail with reply in inbox                                | "Reply-aware" feature |
+| 4   | Public `/o/[token]` onboarding viewer                              | Onboarding feature    |
+| 5   | Org → Apps → Contacts tree visual                                  | Multi-tenant feature  |
 
 All five generated as part of the visual deliverables (see `marketing/HERO_VISUAL.md`).
 

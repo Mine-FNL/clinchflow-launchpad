@@ -74,13 +74,13 @@ Already shipped (live at https://bd-ai-lemon.vercel.app):
 
 ## Competition
 
-| Tool | Strengths | Weakness |
-|---|---|---|
-| **Outreach / Salesloft** | Incumbent, deep integrations | $300+/seat, no onboarding surface, no multi-tenant |
-| **Instantly** | Cheap, fast | Compliance gaps, no onboarding, single-tenant |
-| **HubSpot Sales Hub** | CRM included | Not specialized for cold outbound; onboarding lives in Service Hub |
-| **Userflow + Outreach combo** | Best-of-breed | Two bills, two dashboards, dropped handoffs |
-| **BD AI** | **One bill, one workspace, reply → onboarded in one place** | New, smaller integration library |
+| Tool                          | Strengths                                                   | Weakness                                                           |
+| ----------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| **Outreach / Salesloft**      | Incumbent, deep integrations                                | $300+/seat, no onboarding surface, no multi-tenant                 |
+| **Instantly**                 | Cheap, fast                                                 | Compliance gaps, no onboarding, single-tenant                      |
+| **HubSpot Sales Hub**         | CRM included                                                | Not specialized for cold outbound; onboarding lives in Service Hub |
+| **Userflow + Outreach combo** | Best-of-breed                                               | Two bills, two dashboards, dropped handoffs                        |
+| **BD AI**                     | **One bill, one workspace, reply → onboarded in one place** | New, smaller integration library                                   |
 
 ## Team
 
@@ -113,4 +113,4 @@ Already shipped (live at https://bd-ai-lemon.vercel.app):
 
 ---
 
-*This document is confidential and intended for prospective investors only. Not an offer to sell securities.*
+_This document is confidential and intended for prospective investors only. Not an offer to sell securities._

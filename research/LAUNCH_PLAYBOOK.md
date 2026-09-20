@@ -3,6 +3,7 @@
 Day-by-day action plan for the 30 days surrounding the BD AI public launch. Built for a 2-person founding team with no marketing hire yet. Most actions are < 30 minutes. Heavy days are marked **[HEAVY]** — block 2+ hours.
 
 **Assumptions:**
+
 - Launch day = Tuesday (best Product Hunt traffic)
 - 2-person team: founder/CEO + founder/CTO
 - No paid acquisition budget
@@ -94,6 +95,7 @@ Day-by-day action plan for the 30 days surrounding the BD AI public launch. Buil
 ### Day 0 — Tuesday, 9:00 AM PT — **[HEAVY]**
 
 **9:00 AM PT — Product Hunt goes live**
+
 - [ ] Submit the PH launch.
 - [ ] Immediately post the first comment (the long one from `PRODUCT_HUNT.md`).
 - [ ] Post tweet 1/12 of the X thread (with the hero visual).
@@ -102,20 +104,24 @@ Day-by-day action plan for the 30 days surrounding the BD AI public launch. Buil
 - [ ] Post IH #3: "We just launched BD AI. Here's what we learned in 6 months of building."
 
 **9:00 AM – 10:00 AM PT — Hour 1 — be a human**
+
 - [ ] Reply to every PH comment within 5 minutes. Even "looks cool" gets a "thanks, what would make you try it?" reply.
 - [ ] DM 10 friendly power-users personally asking for an honest comment.
 
 **10:00 AM – 12:00 PM PT — Hour 2–3**
+
 - [ ] Post the maker's comment (the Q&A one) on PH.
 - [ ] Tweet a "what's surprising so far" thread (3 tweets) with the first 3 hours of metrics.
 - [ ] Reply to the top 5 most-engaged X replies.
 
 **12:00 PM – 5:00 PM PT — Afternoon — breathe**
+
 - [ ] Reply to remaining PH comments every 30 min.
 - [ ] DM each design partner asking them to upvote + comment.
 - [ ] Post the explainer video to LinkedIn with "behind the launch" context.
 
 **5:00 PM PT — wrap**
+
 - [ ] Post the "wrap" tweet: "Day 1 numbers: [X signups] / [Y PH upvotes] / [Z outbound replies]. Top 3 things you asked for: [...]"
 
 ### Day 0 — Founder energy budget
@@ -214,14 +220,14 @@ This playbook ends at Day 30 but the rhythm continues:
 
 ## Energy budget per week (realistic for 2 founders)
 
-| Day | Founder 1 (CEO) | Founder 2 (CTO) |
-|---|---|---|
-| Monday | 2h marketing | 4h product |
-| Tuesday | 2h marketing + 1h podcast | 4h product |
-| Wednesday | 2h outreach | 4h product |
-| Thursday | 1h metrics + 2h content | 4h product |
-| Friday | 1h metrics + 1h retro | 4h product |
-| Weekend | OFF | OFF |
+| Day       | Founder 1 (CEO)           | Founder 2 (CTO) |
+| --------- | ------------------------- | --------------- |
+| Monday    | 2h marketing              | 4h product      |
+| Tuesday   | 2h marketing + 1h podcast | 4h product      |
+| Wednesday | 2h outreach               | 4h product      |
+| Thursday  | 1h metrics + 2h content   | 4h product      |
+| Friday    | 1h metrics + 1h retro     | 4h product      |
+| Weekend   | OFF                       | OFF             |
 
 **Total marketing time: ~13h/week from CEO + ~2h/week from CTO (mostly reviews + replies).** Sustainable. Not a full-time marketing hire, but enough to compound.
 
@@ -231,20 +237,20 @@ If the CEO can't sustain 13h/week, hire a part-time GTM contractor at the $5K MR
 
 ## Metrics to track weekly
 
-| Metric | Where | Target by Day 30 |
-|---|---|---|
-| Waitlist signups | PostHog + Supabase | 500 |
-| Active workspaces (signed up + onboarded) | Supabase | 50 |
-| Campaigns launched | PostHog event | 25 |
-| Contacts imported | PostHog event | 5,000 |
-| Product Hunt upvotes | PH | 100 |
-| Product Hunt rank at end of day 1 | PH | Top 10 of the day |
-| Design partner LOIs | Notion | 10 |
-| Paying customers | Stripe (when wired) | 3 |
-| MRR | Stripe | $1,000 |
-| GitHub stars | GitHub | 250 |
-| X followers | X | 1,500 |
-| Domain rating (SEO) | Ahrefs | 15+ |
+| Metric                                    | Where               | Target by Day 30  |
+| ----------------------------------------- | ------------------- | ----------------- |
+| Waitlist signups                          | PostHog + Supabase  | 500               |
+| Active workspaces (signed up + onboarded) | Supabase            | 50                |
+| Campaigns launched                        | PostHog event       | 25                |
+| Contacts imported                         | PostHog event       | 5,000             |
+| Product Hunt upvotes                      | PH                  | 100               |
+| Product Hunt rank at end of day 1         | PH                  | Top 10 of the day |
+| Design partner LOIs                       | Notion              | 10                |
+| Paying customers                          | Stripe (when wired) | 3                 |
+| MRR                                       | Stripe              | $1,000            |
+| GitHub stars                              | GitHub              | 250               |
+| X followers                               | X                   | 1,500             |
+| Domain rating (SEO)                       | Ahrefs              | 15+               |
 
 ---
 
@@ -263,6 +269,7 @@ If the CEO can't sustain 13h/week, hire a part-time GTM contractor at the $5K MR
 > For founders shipping dev tools, RevOps leads considering a build-vs-buy, and engineers curious about the modern Supabase + Vercel + Resend stack.
 
 **Audience takeaways:**
+
 1. A repeatable pattern for the "claim-first cron" race that breaks most outbound systems.
 2. The 3 schema decisions that make CAN-SPAM enforcement impossible to forget.
 3. How to ship a multi-tenant SaaS without a dedicated infra hire.

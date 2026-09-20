@@ -31,6 +31,7 @@ Everything is built, tested, and live at **https://bd-ai-lemon.vercel.app**. Thi
    ```
 
    This applies the 11 migrations in `supabase/migrations/` (initial schema, signup trigger, gtm tokens, compliance, invites, sequencer, etc.).
+
 5. From **Authentication → URL Configuration**, set:
    - Site URL: `https://bd-ai-lemon.vercel.app` (or your custom domain)
    - Redirect URLs: add `https://bd-ai-lemon.vercel.app/auth/callback`
@@ -56,23 +57,23 @@ Everything is built, tested, and live at **https://bd-ai-lemon.vercel.app**. Thi
 
 In the Vercel dashboard for the `bd-ai` project → **Settings → Environment Variables**, set the following for the **Production** environment:
 
-| Variable | Value | Required? |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | from Supabase | **Yes** |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from Supabase | **Yes** |
-| `SUPABASE_SERVICE_ROLE_KEY` | from Supabase | **Yes** |
-| `RESEND_API_KEY` | from Resend | **Yes** |
-| `RESEND_FROM_EMAIL` | verified sender | **Yes** |
-| `RESEND_FROM_NAME` | `BD AI` (or blank) | No |
-| `RESEND_WEBHOOK_SECRET` | `whsec_…` | **Yes** |
-| `RESEND_INBOUND_WEBHOOK_SECRET` | `whsec_…` | No (recommended) |
-| `CRON_SECRET` | generate 32+ random chars (`openssl rand -hex 32`) | **Yes** |
-| `DIAGNOSTICS_TOKEN` | generate 32+ random chars | No (recommended) |
-| `NEXT_PUBLIC_APP_URL` | `https://bd-ai-lemon.vercel.app` | Recommended |
-| `NEXT_PUBLIC_SENTRY_DSN` | from sentry.io (if using) | No |
-| `SENTRY_ENVIRONMENT` | `production` (if using Sentry) | No |
-| `SENTRY_TRACES_SAMPLE_RATE` | `0.1` (if using Sentry) | No |
-| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | `0.1` (if using Sentry) | No |
+| Variable                                | Value                                              | Required?        |
+| --------------------------------------- | -------------------------------------------------- | ---------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`              | from Supabase                                      | **Yes**          |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`         | from Supabase                                      | **Yes**          |
+| `SUPABASE_SERVICE_ROLE_KEY`             | from Supabase                                      | **Yes**          |
+| `RESEND_API_KEY`                        | from Resend                                        | **Yes**          |
+| `RESEND_FROM_EMAIL`                     | verified sender                                    | **Yes**          |
+| `RESEND_FROM_NAME`                      | `BD AI` (or blank)                                 | No               |
+| `RESEND_WEBHOOK_SECRET`                 | `whsec_…`                                          | **Yes**          |
+| `RESEND_INBOUND_WEBHOOK_SECRET`         | `whsec_…`                                          | No (recommended) |
+| `CRON_SECRET`                           | generate 32+ random chars (`openssl rand -hex 32`) | **Yes**          |
+| `DIAGNOSTICS_TOKEN`                     | generate 32+ random chars                          | No (recommended) |
+| `NEXT_PUBLIC_APP_URL`                   | `https://bd-ai-lemon.vercel.app`                   | Recommended      |
+| `NEXT_PUBLIC_SENTRY_DSN`                | from sentry.io (if using)                          | No               |
+| `SENTRY_ENVIRONMENT`                    | `production` (if using Sentry)                     | No               |
+| `SENTRY_TRACES_SAMPLE_RATE`             | `0.1` (if using Sentry)                            | No               |
+| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | `0.1` (if using Sentry)                            | No               |
 
 **Important:** `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_INBOUND_WEBHOOK_SECRET`, `CRON_SECRET`, and `DIAGNOSTICS_TOKEN` must **NOT** have the `NEXT_PUBLIC_` prefix. They are server-only.
 

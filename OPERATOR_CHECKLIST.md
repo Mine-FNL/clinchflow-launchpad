@@ -22,11 +22,11 @@ Every step has: time estimate, what to do, where to do it, what to capture. Hand
 
 **Capture these 3 values — you'll paste them into Vercel in Step 7:**
 
-| Vercel env var | Where in Supabase |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Settings → API → "Project URL" |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Settings → API → "anon public" key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Settings → API → "service_role" key (marked "secret" — don't share publicly) |
+| Vercel env var                  | Where in Supabase                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | Settings → API → "Project URL"                                               |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Settings → API → "anon public" key                                           |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Settings → API → "service_role" key (marked "secret" — don't share publicly) |
 
 ### Step 2 — Apply the 11 SQL migrations (2 min)
 
@@ -100,11 +100,11 @@ Don't lower these without reason — false positives lock out real users.
 
 **Capture:**
 
-| Vercel env var | Where in Resend |
-|---|---|
-| `RESEND_API_KEY` | API Keys → Create API Key (give it "Full access" or "Sending access" only — never "Admin") |
-| `RESEND_FROM_EMAIL` | A verified address on the domain, e.g. `hello@bd-ai.app` or `BD AI <hello@bd-ai.app>` |
-| `RESEND_FROM_NAME` | `BD AI` (or your brand name) — optional, defaults to nothing |
+| Vercel env var      | Where in Resend                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| `RESEND_API_KEY`    | API Keys → Create API Key (give it "Full access" or "Sending access" only — never "Admin") |
+| `RESEND_FROM_EMAIL` | A verified address on the domain, e.g. `hello@bd-ai.app` or `BD AI <hello@bd-ai.app>`      |
+| `RESEND_FROM_NAME`  | `BD AI` (or your brand name) — optional, defaults to nothing                               |
 
 ### Step 7 — Set up Resend outbound webhook (5 min)
 
@@ -159,19 +159,19 @@ Each is a 64-character random hex string. Treat them as production secrets — a
 
 In the Vercel dashboard for the `bd-ai` project → **Settings → Environment Variables**, set these for the **Production** environment:
 
-| Variable | Value | Required? | Notes |
-|---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | from Step 1 | yes | |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from Step 1 | yes | |
-| `SUPABASE_SERVICE_ROLE_KEY` | from Step 1 | yes | server-only, no `NEXT_PUBLIC_` prefix |
-| `RESEND_API_KEY` | from Step 6 | yes | |
-| `RESEND_FROM_EMAIL` | from Step 6 | yes | |
-| `RESEND_FROM_NAME` | `BD AI` | no | optional, defaults to nothing |
-| `RESEND_WEBHOOK_SECRET` | from Step 7 | yes | must be `whsec_…` |
-| `RESEND_INBOUND_WEBHOOK_SECRET` | from Step 8 | no | only if you set up inbound |
-| `CRON_SECRET` | from Step 9 | yes | bearer secret for the cron job |
-| `DIAGNOSTICS_TOKEN` | from Step 9 | no | bearer for `/api/diagnostics` |
-| `NEXT_PUBLIC_APP_URL` | `https://bd-ai-lemon.vercel.app` | no | recommended |
+| Variable                        | Value                            | Required? | Notes                                 |
+| ------------------------------- | -------------------------------- | --------- | ------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | from Step 1                      | yes       |                                       |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from Step 1                      | yes       |                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`     | from Step 1                      | yes       | server-only, no `NEXT_PUBLIC_` prefix |
+| `RESEND_API_KEY`                | from Step 6                      | yes       |                                       |
+| `RESEND_FROM_EMAIL`             | from Step 6                      | yes       |                                       |
+| `RESEND_FROM_NAME`              | `BD AI`                          | no        | optional, defaults to nothing         |
+| `RESEND_WEBHOOK_SECRET`         | from Step 7                      | yes       | must be `whsec_…`                     |
+| `RESEND_INBOUND_WEBHOOK_SECRET` | from Step 8                      | no        | only if you set up inbound            |
+| `CRON_SECRET`                   | from Step 9                      | yes       | bearer secret for the cron job        |
+| `DIAGNOSTICS_TOKEN`             | from Step 9                      | no        | bearer for `/api/diagnostics`         |
+| `NEXT_PUBLIC_APP_URL`           | `https://bd-ai-lemon.vercel.app` | no        | recommended                           |
 
 **Critical:** `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_WEBHOOK_SECRET`, `RESEND_INBOUND_WEBHOOK_SECRET`, `CRON_SECRET`, and `DIAGNOSTICS_TOKEN` MUST NOT have the `NEXT_PUBLIC_` prefix. They are server-only secrets. The `NEXT_PUBLIC_` vars are inlined into the browser bundle.
 
@@ -252,6 +252,7 @@ These items are from `research/LAUNCH_PLAYBOOK.md`. The playbook has the day-by-
 You need a way to measure waitlist signups, workspace creations, campaign launches, and contact imports. Three options, pick one:
 
 **Option A: PostHog (recommended, free up to 1M events/mo)**
+
 - Sign up at https://posthog.com
 - Create a project, get the `phc_…` API key
 - Install the Next.js snippet: `npm install posthog-js`
@@ -259,12 +260,14 @@ You need a way to measure waitlist signups, workspace creations, campaign launch
 - Capture events: `signup`, `workspace_created`, `campaign_launched`, `contact_imported`, `pricing_viewed`
 
 **Option B: Plausible (simple, paid)**
+
 - Sign up at https://plausible.io
 - Add the domain
 - Add the script tag to `src/app/layout.tsx`
 - Custom events require the "custom properties" plan tier
 
 **Option C: GA4 (free, complex)**
+
 - Sign up at https://analytics.google.com
 - Create a property
 - Add gtag.js to `src/app/layout.tsx`
@@ -281,12 +284,14 @@ Tuesday is best for Product Hunt traffic. Pick a Tuesday 3 weeks from now. Put i
 Two paths:
 
 **Path A: Use the existing app as the waitlist** (faster)
+
 - Add a new Supabase table `waitlist` with `email` + `created_at` + `referral_count` + `referred_by`
 - Add a new public route `/waitlist` with a single email field
 - Capture the email, generate a unique referral token
 - Send a confirmation email via Resend
 
 **Path B: Use a third-party form** (simpler)
+
 - Tally.so, Formspark, or even a Google Form
 - Pipe the entries into a Supabase table via a Resend inbound webhook or a daily cron
 - Track referrals manually via UTM params
@@ -353,28 +358,28 @@ From the playbook, the highest-leverage post-launch actions:
 
 If a smoke-test step fails, check this table first.
 
-| Failure | Likely cause | Fix |
-|---|---|---|
-| `/healthz` returns 500 | `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` not set | Verify the 2 vars in Vercel, redeploy |
-| `/healthz` returns 200 but `/dashboard` redirects to a 500 | `SUPABASE_SERVICE_ROLE_KEY` not set | Add it, redeploy |
-| `/robots.txt` returns 500 | `NEXT_PUBLIC_APP_URL` not set or set to localhost | Set to `https://bd-ai-lemon.vercel.app`, redeploy |
-| `/api/diagnostics` returns 503 | `DIAGNOSTICS_TOKEN` not set | Add it, redeploy |
-| `/api/diagnostics` returns 200 but `database.ok: false` | Supabase migrations not applied | Run `supabase db push` (Step 2) |
-| `/api/cron/sequencer` returns 503 | `CRON_SECRET` not set | Add it, redeploy |
-| `/api/cron/sequencer` returns 401 | Bearer header is wrong | Verify the header value matches `CRON_SECRET` exactly, no whitespace |
-| `/api/webhooks/resend` returns 401 on real event | Svix signature is wrong | Verify `RESEND_WEBHOOK_SECRET` matches the `whsec_…` from Resend exactly |
-| Email doesn't send from a campaign | `RESEND_API_KEY` invalid OR `RESEND_FROM_EMAIL` not verified | Check Resend dashboard for the API key + domain status |
-| Reply doesn't pause the enrollment | `RESEND_INBOUND_WEBHOOK_SECRET` not set OR inbound not configured | Either set up inbound (Step 8) or accept the limitation |
-| Unsubscribe link goes to 404 | `next_send_at` race — see `memory/MEMORY.md` claim-first pattern | Check `src/app/api/cron/sequencer/route.ts` claim logic |
-| Supabase Auth signup email doesn't arrive | Supabase Auth email template not configured OR SMTP not set up | Check Supabase dashboard → Authentication → Email Templates; configure SMTP if you want custom sender |
+| Failure                                                    | Likely cause                                                          | Fix                                                                                                   |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/healthz` returns 500                                     | `NEXT_PUBLIC_SUPABASE_URL` or `NEXT_PUBLIC_SUPABASE_ANON_KEY` not set | Verify the 2 vars in Vercel, redeploy                                                                 |
+| `/healthz` returns 200 but `/dashboard` redirects to a 500 | `SUPABASE_SERVICE_ROLE_KEY` not set                                   | Add it, redeploy                                                                                      |
+| `/robots.txt` returns 500                                  | `NEXT_PUBLIC_APP_URL` not set or set to localhost                     | Set to `https://bd-ai-lemon.vercel.app`, redeploy                                                     |
+| `/api/diagnostics` returns 503                             | `DIAGNOSTICS_TOKEN` not set                                           | Add it, redeploy                                                                                      |
+| `/api/diagnostics` returns 200 but `database.ok: false`    | Supabase migrations not applied                                       | Run `supabase db push` (Step 2)                                                                       |
+| `/api/cron/sequencer` returns 503                          | `CRON_SECRET` not set                                                 | Add it, redeploy                                                                                      |
+| `/api/cron/sequencer` returns 401                          | Bearer header is wrong                                                | Verify the header value matches `CRON_SECRET` exactly, no whitespace                                  |
+| `/api/webhooks/resend` returns 401 on real event           | Svix signature is wrong                                               | Verify `RESEND_WEBHOOK_SECRET` matches the `whsec_…` from Resend exactly                              |
+| Email doesn't send from a campaign                         | `RESEND_API_KEY` invalid OR `RESEND_FROM_EMAIL` not verified          | Check Resend dashboard for the API key + domain status                                                |
+| Reply doesn't pause the enrollment                         | `RESEND_INBOUND_WEBHOOK_SECRET` not set OR inbound not configured     | Either set up inbound (Step 8) or accept the limitation                                               |
+| Unsubscribe link goes to 404                               | `next_send_at` race — see `memory/MEMORY.md` claim-first pattern      | Check `src/app/api/cron/sequencer/route.ts` claim logic                                               |
+| Supabase Auth signup email doesn't arrive                  | Supabase Auth email template not configured OR SMTP not set up        | Check Supabase dashboard → Authentication → Email Templates; configure SMTP if you want custom sender |
 
 ---
 
 ## Time budget summary
 
-| Phase | Steps | Time |
-|---|---|---|
-| Phase 1 — Deploy | Steps 1-12 | ~1 hour |
+| Phase            | Steps       | Time                      |
+| ---------------- | ----------- | ------------------------- |
+| Phase 1 — Deploy | Steps 1-12  | ~1 hour                   |
 | Phase 2 — Launch | Steps 13-20 | ~10-20 hours over 30 days |
 
 The deploy is one focused session. The launch is a 30-day rhythm.
@@ -389,4 +394,4 @@ The deploy is one focused session. The launch is a 30-day rhythm.
 
 ---
 
-*Maintained by the BD AI team. Last updated 2026-09-19. Hand off to the operator and check back in 1 hour for the deploy; 1 day for the launch.*
+_Maintained by the BD AI team. Last updated 2026-09-19. Hand off to the operator and check back in 1 hour for the deploy; 1 day for the launch._

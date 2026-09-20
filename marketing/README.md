@@ -4,34 +4,34 @@ All launch-day deliverables for BD AI (`https://bd-ai-lemon.vercel.app`, repo `M
 
 ## Files in this directory
 
-| File | Format | Use |
-|---|---|---|
-| `INVESTOR_ONE_PAGER.md` | Markdown source | Edit + re-render to DOCX |
-| `INVESTOR_ONE_PAGER.docx` | DOCX | Send to investors |
-| `LAUNCH_ARTICLE.md` | Markdown | Post to dev.to / Medium / Hashnode / /blog |
-| `TWEET_THREAD.md` | Markdown | Paste into X / Twitter composer (12 tweets + 5 backup hooks) |
-| `PRODUCT_HUNT.md` | Markdown | Paste into PH on launch day (tagline + description + first comment + maker comment + pre-launch checklist) |
-| `COLD_EMAIL_TEMPLATES.md` | Markdown | 3 personas × 3 emails (initial + follow-up + breakup) |
-| `VIDEO_SCRIPT.md` | Markdown | 60–90s script for the explainer video (operator films) |
-| `HERO_VISUAL.jpg` | 2752×1536 PNG | Landing page hero, social cards, deck cover |
-| `INFOGRAPHIC.jpg` | 1792×2400 PNG | 5-step "How BD AI works" flow for sales decks / blog / LinkedIn carousels |
-| `VIDEO_THUMBNAIL.jpg` | 2752×1536 PNG | YouTube / X video thumbnail |
-| `TEASER.mp4` | 1366×768 MP4 (6s) | Sample teaser clip — operator extends to 60–90s using VIDEO_SCRIPT.md |
-| `scripts/render_investor_docx.py` | Python | Re-render the investor one-pager from the Markdown source |
+| File                              | Format            | Use                                                                                                        |
+| --------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------- |
+| `INVESTOR_ONE_PAGER.md`           | Markdown source   | Edit + re-render to DOCX                                                                                   |
+| `INVESTOR_ONE_PAGER.docx`         | DOCX              | Send to investors                                                                                          |
+| `LAUNCH_ARTICLE.md`               | Markdown          | Post to dev.to / Medium / Hashnode / /blog                                                                 |
+| `TWEET_THREAD.md`                 | Markdown          | Paste into X / Twitter composer (12 tweets + 5 backup hooks)                                               |
+| `PRODUCT_HUNT.md`                 | Markdown          | Paste into PH on launch day (tagline + description + first comment + maker comment + pre-launch checklist) |
+| `COLD_EMAIL_TEMPLATES.md`         | Markdown          | 3 personas × 3 emails (initial + follow-up + breakup)                                                      |
+| `VIDEO_SCRIPT.md`                 | Markdown          | 60–90s script for the explainer video (operator films)                                                     |
+| `HERO_VISUAL.jpg`                 | 2752×1536 PNG     | Landing page hero, social cards, deck cover                                                                |
+| `INFOGRAPHIC.jpg`                 | 1792×2400 PNG     | 5-step "How BD AI works" flow for sales decks / blog / LinkedIn carousels                                  |
+| `VIDEO_THUMBNAIL.jpg`             | 2752×1536 PNG     | YouTube / X video thumbnail                                                                                |
+| `TEASER.mp4`                      | 1366×768 MP4 (6s) | Sample teaser clip — operator extends to 60–90s using VIDEO_SCRIPT.md                                      |
+| `scripts/render_investor_docx.py` | Python            | Re-render the investor one-pager from the Markdown source                                                  |
 
 ## Suggested distribution sequence
 
-| Day | Channel | Asset |
-|---|---|---|
-| Day -7 | Personal outreach to 20 power-users | `COLD_EMAIL_TEMPLATES.md` |
-| Day -2 | Wait-list email blast | `LAUNCH_ARTICLE.md` (preview) |
-| Day 0  | Product Hunt launch | `PRODUCT_HUNT.md` (everything pre-staged) |
-| Day 0  | X / Twitter launch thread | `TWEET_THREAD.md` + `HERO_VISUAL.jpg` + `TEASER.mp4` |
-| Day 0  | LinkedIn post | `LAUNCH_ARTICLE.md` link + `INFOGRAPHIC.jpg` carousel |
-| Day 0  | YouTube upload | `VIDEO_THUMBNAIL.jpg` + final video (operator edits) |
-| Day 1  | Indie Hackers / Hacker News | `LAUNCH_ARTICLE.md` link |
-| Day 3  | First investor outreach | `INVESTOR_ONE_PAGER.docx` |
-| Day 7  | Retrospective tweet | Stats from launch + top feedback |
+| Day    | Channel                             | Asset                                                 |
+| ------ | ----------------------------------- | ----------------------------------------------------- |
+| Day -7 | Personal outreach to 20 power-users | `COLD_EMAIL_TEMPLATES.md`                             |
+| Day -2 | Wait-list email blast               | `LAUNCH_ARTICLE.md` (preview)                         |
+| Day 0  | Product Hunt launch                 | `PRODUCT_HUNT.md` (everything pre-staged)             |
+| Day 0  | X / Twitter launch thread           | `TWEET_THREAD.md` + `HERO_VISUAL.jpg` + `TEASER.mp4`  |
+| Day 0  | LinkedIn post                       | `LAUNCH_ARTICLE.md` link + `INFOGRAPHIC.jpg` carousel |
+| Day 0  | YouTube upload                      | `VIDEO_THUMBNAIL.jpg` + final video (operator edits)  |
+| Day 1  | Indie Hackers / Hacker News         | `LAUNCH_ARTICLE.md` link                              |
+| Day 3  | First investor outreach             | `INVESTOR_ONE_PAGER.docx`                             |
+| Day 7  | Retrospective tweet                 | Stats from launch + top feedback                      |
 
 ## Asset checklist (verify before launch)
 

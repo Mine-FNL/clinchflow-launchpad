@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   buildCompliantFooter,
   escapeHtml,
+  OrgFooterContext,
+  renderPreview,
   renderTemplate,
   safeHref,
   textToHtmlParagraphs,
@@ -314,5 +316,98 @@ describe("renderTemplate + wrapEmailHtml — full pipeline XSS resistance", () =
     expect(html).toContain("&lt;img");
     // The " that could break out of an attribute is escaped.
     expect(html).toContain("&quot;");
+  });
+});
+
+describe("renderPreview — campaign editor preview", () => {
+  const org: OrgFooterContext = {
+    name: "Acme Inc",
+    mailingAddress: "123 Main St",
+    supportEmail: "support@acme.com",
+  };
+
+  it("uses the default sample contact when none is provided", () => {
+    const result = renderPreview({
+      subject: "Hi {{first_name}}",
+      body: "Welcome to {{company}}!",
+      org,
+    });
+    // The default sample contact is { first_name: "Jane", company: "Acme", ... }.
+    expect(result.subject).toBe("Hi Jane");
+    expect(result.text).toContain("Welcome to Acme!");
+    // The body uses {{company}} so the HTML has the company name resolved.
+    expect(result.html).toContain("Welcome to Acme");
+  });
+
+  it("uses the caller-supplied sample contact when provided", () => {
+    const result = renderPreview({
+      subject: null,
+      body: "Hi {{first_name}}",
+      org,
+      sampleContact: {
+        email: null,
+        first_name: "Bob",
+        last_name: null,
+        company: null,
+      },
+    });
+    expect(result.subject).toBe("(no subject)");
+    expect(result.text).toContain("Hi Bob");
+  });
+
+  it("XSS-escapes the contact fields so a malicious name can't inject script tags", () => {
+    const result = renderPreview({
+      subject: null,
+      body: "Hi {{first_name}}",
+      org,
+      sampleContact: {
+        email: null,
+        first_name: "<script>alert(1)</script>",
+        last_name: null,
+        company: null,
+      },
+    });
+    // The HTML must escape the script tag at the boundary. The literal
+    // `<script>alert(1)</script>` should not appear unescaped.
+    expect(result.html).not.toContain("<script>alert(1)</script>");
+    expect(result.html).toContain("&lt;script&gt;");
+    // The escaped form should be in the body paragraph
+    expect(result.html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    // Text body keeps the raw chars (text clients don't render HTML)
+    expect(result.text).toContain("Hi <script>alert(1)</script>");
+  });
+
+  it("includes the compliant footer in both HTML and text", () => {
+    const result = renderPreview({
+      subject: null,
+      body: "Hello!",
+      org,
+      unsubscribeUrl: "https://example.com/u/abc",
+    });
+    expect(result.html).toContain("Acme Inc");
+    expect(result.html).toContain("123 Main St");
+    expect(result.html).toContain('href="https://example.com/u/abc"');
+    expect(result.text).toContain("Acme Inc");
+    expect(result.text).toContain("123 Main St");
+    expect(result.text).toContain("Unsubscribe: https://example.com/u/abc");
+  });
+
+  it("uses the default purple accent when none is provided", () => {
+    const result = renderPreview({
+      subject: null,
+      body: "x",
+      org,
+    });
+    expect(result.html).toContain("#7c3aed");
+  });
+
+  it("uses the caller-supplied accent", () => {
+    const result = renderPreview({
+      subject: null,
+      body: "x",
+      org,
+      accent: "#ff6600",
+    });
+    expect(result.html).toContain("#ff6600");
   });
 });

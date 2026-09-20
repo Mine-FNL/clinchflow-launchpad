@@ -6,15 +6,15 @@ Thanks for your interest in BD AI. This document covers how to contribute — bo
 
 This is a single-repository project. The production app, the schema migrations, the marketing assets, and the research outputs all live in one place. The boundary is:
 
-| Directory | What it is | Tracked in CI? | Deployed? |
-|---|---|---|---|
-| `src/` | App code (Next.js, RSC, client) | yes | yes (Vercel) |
-| `supabase/` | Schema migrations + email templates | n/a (migrations run via `supabase db push`) | yes (Supabase) |
-| `src/lib/**/*.test.ts` | Unit tests (Vitest) | yes (runs in `npm test`) | no |
-| `scripts/` | Operational tooling (deploy, docx render) | no | no |
-| `marketing/` | Source content for the launch (markdown, images, video) | **no** | **no — source only** |
-| `research/` | Competitive teardown, prospect list, SEO brief, PR targets | **no** | **no — source only** |
-| `SECURITY.md`, `DEPLOY_HANDOFF.md`, `GO_TO_MARKET_INDEX.md` | Operational docs | no | no |
+| Directory                                                   | What it is                                                 | Tracked in CI?                              | Deployed?            |
+| ----------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------- | -------------------- |
+| `src/`                                                      | App code (Next.js, RSC, client)                            | yes                                         | yes (Vercel)         |
+| `supabase/`                                                 | Schema migrations + email templates                        | n/a (migrations run via `supabase db push`) | yes (Supabase)       |
+| `src/lib/**/*.test.ts`                                      | Unit tests (Vitest)                                        | yes (runs in `npm test`)                    | no                   |
+| `scripts/`                                                  | Operational tooling (deploy, docx render)                  | no                                          | no                   |
+| `marketing/`                                                | Source content for the launch (markdown, images, video)    | **no**                                      | **no — source only** |
+| `research/`                                                 | Competitive teardown, prospect list, SEO brief, PR targets | **no**                                      | **no — source only** |
+| `SECURITY.md`, `DEPLOY_HANDOFF.md`, `GO_TO_MARKET_INDEX.md` | Operational docs                                           | no                                          | no                   |
 
 **Important for OSS contributors:** the `marketing/` and `research/` directories are content assets used by the BD AI team to produce the launch. They are **not** part of the deployed application. Pull requests that edit them will be accepted if they fix factual errors, but the CI pipeline doesn't lint or test them.
 
@@ -38,6 +38,7 @@ If you want to contribute a blog post or documentation page that should be deplo
    ```
 
    All five must pass. CI runs the same five.
+
 7. **One concern per PR.** Don't bundle unrelated refactors.
 8. **Tests are required for new logic.** Pure-function helpers in `src/lib/` are easy to unit-test; route handlers and Supabase glue can be tested by integration. We don't gate on 100% coverage but new logic without tests won't merge.
 

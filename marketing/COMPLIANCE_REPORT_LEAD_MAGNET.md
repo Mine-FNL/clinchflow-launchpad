@@ -1,4 +1,5 @@
 # The 2026 B2B Cold Email Compliance Report
+
 ### A field guide to CAN-SPAM, GDPR Art. 21, and what actually gets you sued (or, more often, just unsubscribed)
 
 **Author:** The BD AI team
@@ -42,6 +43,7 @@ So we wrote down everything we learned. This is the report we wish we had on Day
 **The thing people miss:** "valid physical postal address." This isn't your 1900-square-foot coworking space address. It's not a P.O. box. It's not "online at example.com". It has to be a physical address where someone could, in theory, walk up and find you. The FTC has been clear that this requirement exists for a reason — it gives recipients a way to escalate a complaint offline, and the threat of in-person escalation is the actual teeth of the law.
 
 **How to comply:**
+
 - Header: real, accurate, identifies you.
 - Subject: describes the content.
 - Body: clear that it's a commercial message (one sentence is enough).
@@ -65,6 +67,7 @@ So we wrote down everything we learned. This is the report we wish we had on Day
 **The thing people miss:** Art. 21 is a hard right. There's no "reasonable time" like CAN-SPAM's 10 business days. There's no "in limited circumstances" carve-out for B2B. If a recipient objects — explicitly or implicitly (e.g. by clicking an unsubscribe link) — you stop. Period. Sending one more email after that point is the violation, regardless of how "minor" the additional send is.
 
 **How to comply:**
+
 - Footer on every email: clear opt-out link + statement of the right to object.
 - Opt-out flow: stops all future sends immediately, not next campaign.
 - Consent is nice but not required for B2B cold email in most EU jurisdictions — legitimate interest is the legal basis. But once they object, legitimate interest ends.
@@ -86,8 +89,9 @@ We reviewed the cold-email code paths in 6 open-source sales tools and 4 paid on
 ### Failure 1: Mailing address in the email signature, not the email footer
 
 **What it looks like:**
+
 > "Best, Jane Smith, VP Sales, Acme Corp"
-> 
+>
 > (mailing address buried 4 paragraphs up in a "About Us" section that the email client might not render)
 
 **Why it's a violation:** CAN-SPAM requires the address to be in the email, not on a landing page the email links to.
@@ -95,6 +99,7 @@ We reviewed the cold-email code paths in 6 open-source sales tools and 4 paid on
 **The fix:** The address must be in the footer of the email body itself, in plain text, readable. No "click here to see our address" tricks. The FTC has issued guidance on this.
 
 **Code pattern:**
+
 ```typescript
 const footer = `${org.mailing_address}\nYou're receiving this because...`;
 ```
@@ -104,6 +109,7 @@ Don't put it in a click-to-expand accordion. Don't put it behind a link. Don't p
 ### Failure 2: Unsubscribe link that requires a login
 
 **What it looks like:**
+
 > "To unsubscribe, log in to your account and visit settings."
 
 **Why it's a violation:** CAN-SPAM requires the opt-out to not "require the recipient to do anything other than send a reply email or visit a single Internet web page". A login is more than that.
@@ -111,6 +117,7 @@ Don't put it in a click-to-expand accordion. Don't put it behind a link. Don't p
 **The fix:** A unique per-recipient URL (`/u/{token}`) that, when visited, immediately marks them unsubscribed. No auth required. No "are you sure" page. No "tell us why you're unsubscribing" survey (those are optional, not required).
 
 **Code pattern:**
+
 ```typescript
 // Per-contact token (not per-org) so you can't enumerate the whole list
 const unsubscribeUrl = `${baseUrl}/u/${contact.onboarding_token}`;
@@ -126,6 +133,7 @@ const unsubscribeUrl = `${baseUrl}/u/${contact.onboarding_token}`;
 **The fix:** The unsubscribe handler must update the contact's status and propagate that status to the campaign enrollment table. The cron that sends campaign emails must skip contacts with `status IN ('unsubscribed', 'bounced')`.
 
 **Code pattern:**
+
 ```sql
 -- Trigger: when contact status changes to unsubscribed, pause all active enrollments
 create or replace function pause_enrollments_on_unsubscribe()
@@ -152,6 +160,7 @@ $$ language plpgsql;
 **The fix:** Treat every inbound reply as an opt-out event. Pause every active enrollment for the contact, set their status to `replied`, and stop sending.
 
 **Code pattern (Resend inbound webhook):**
+
 ```typescript
 // /api/webhooks/resend-inbound — when a reply comes in:
 await admin.from("email_events").insert({
@@ -173,6 +182,7 @@ await admin.from("email_events").insert({
 **The fix:** Treat all hard bounces as an immediate opt-out. Treat soft bounces as a 2-strikes-and-out. Suppress them from the campaign audience.
 
 **Code pattern:**
+
 ```sql
 -- Trigger: when email_events.kind = 'bounced', mark contact as bounced
 create or replace function apply_bounce()
@@ -211,6 +221,7 @@ $$ language plpgsql;
 **The fix:** Enforce at the schema level, not the application level. `organizations.mailing_address TEXT NOT NULL`. Add a database check constraint that the value is not empty (`CHECK (length(trim(mailing_address)) > 0)`). The campaign launch flow then reads this and refuses to proceed if the field is null.
 
 **Code pattern:**
+
 ```sql
 alter table organizations
   add column mailing_address text not null default '',
@@ -229,6 +240,7 @@ If you make the column `NOT NULL` after the fact, you need to backfill the exist
 **The fix:** Every opt-out event should be its own row in an immutable log table. Insert, never update, never delete. The audit trail is your defense.
 
 **Code pattern:**
+
 ```sql
 create table opt_out_events (
   id uuid primary key default gen_random_uuid(),
@@ -274,6 +286,7 @@ We've thought about this long enough to have an opinion: there are 5 primitives 
 Generate a unique, unguessable token per contact. The unsubscribe URL is `/u/{token}`. The onboarding URL is `/o/{token}`. The token is the only auth — no login, no email confirmation, no captcha.
 
 The token needs to be:
+
 - Unique (random UUID v4 is fine)
 - Unguessable (not just an incrementing integer)
 - Stable (doesn't change when the contact is updated)
@@ -282,6 +295,7 @@ The token needs to be:
 ### Primitive 2: Status field (with the right enum)
 
 `contacts.status` should be one of:
+
 - `new` — just imported, not yet contacted
 - `contacted` — at least one campaign email sent
 - `replied` — has replied to at least one email
@@ -359,7 +373,7 @@ If you want to use it without deploying it yourself: https://bd-ai-lemon.vercel.
 
 ---
 
-*This report is for informational purposes only and does not constitute legal advice. Consult a privacy lawyer for advice specific to your situation.*
+_This report is for informational purposes only and does not constitute legal advice. Consult a privacy lawyer for advice specific to your situation._
 
 ---
 
@@ -368,6 +382,7 @@ If you want to use it without deploying it yourself: https://bd-ai-lemon.vercel.
 The above is the public report. To capture leads, gate the downloadable PDF behind a landing page that asks for email + company. Use a BD AI onboarding flow for the gate.
 
 Suggested landing page:
+
 - Hero: "The 2026 B2B Cold Email Compliance Report"
 - Subhead: "A field guide to CAN-SPAM, GDPR Art. 21, and what actually gets you sued (or, more often, just unsubscribed)."
 - Form: email + company name + 1 question ("what's your current outbound tool?")

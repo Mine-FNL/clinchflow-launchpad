@@ -3,6 +3,7 @@
 For: cold-outreach replies ("can I see a demo?"), design partner calls, and the first sales motion.
 
 Three scripts:
+
 1. **3-minute async Loom** (the default reply to "send me a demo")
 2. **15-minute live demo** (for warm prospects on a call)
 3. **5-minute product tour** (for podcast / conference talks)
@@ -14,6 +15,7 @@ All assume the live app at https://bd-ai-lemon.vercel.app is fully set up with a
 ## Script 1 — 3-minute async Loom (the default reply)
 
 **Setup:** Single workspace at `/dashboard`. Pre-loaded with:
+
 - 1 app: "Acme Outreach"
 - 25 contacts (mix of new, contacted, replied, unsubscribed)
 - 1 active campaign "Q1 SaaS founders" with 3 steps
@@ -24,49 +26,49 @@ All assume the live app at https://bd-ai-lemon.vercel.app is fully set up with a
 
 ### 0:00 — Hook (15s)
 
-**Voiceover:** *"Three minutes. I'll show you how a contact goes from cold lead to onboarded customer inside one workspace."*
+**Voiceover:** _"Three minutes. I'll show you how a contact goes from cold lead to onboarded customer inside one workspace."_
 
 **Action:** Open the dashboard.
 
 ### 0:15 — The seam, demonstrated (30s)
 
-**Voiceover:** *"Most teams use Outreach for cold, HubSpot for CRM, Userflow for onboarding. The seam is where deals die. Watch this."*
+**Voiceover:** _"Most teams use Outreach for cold, HubSpot for CRM, Userflow for onboarding. The seam is where deals die. Watch this."_
 
 **Action:** Click into the demo contact "Sarah Chen" → show her contact record. Show she has a `replied` event in her history. Then click into the campaign "Q1 SaaS founders" → show her enrollment has `paused_at` set automatically.
 
-**Voiceover:** *"Sarah replied. The reply came in via Resend Inbound. The webhook matched it to the most recent outbound message. Every active enrollment for Sarah paused. No more 'just checking in' emails."*
+**Voiceover:** _"Sarah replied. The reply came in via Resend Inbound. The webhook matched it to the most recent outbound message. Every active enrollment for Sarah paused. No more 'just checking in' emails."_
 
 ### 0:45 — Campaigns, in action (45s)
 
-**Voiceover:** *"Campaigns are multi-step sequences. You build them as drafts, add ordered steps with delays, then launch."*
+**Voiceover:** _"Campaigns are multi-step sequences. You build them as drafts, add ordered steps with delays, then launch."_
 
 **Action:** Open the campaign → click "Steps" tab → show 3 steps with delays. Then click "Enrollments" → show the table of contacts with status, current_step, next_send_at.
 
-**Voiceover:** *"Every 5 minutes a Vercel cron ticks. It claims due enrollments with an atomic update — so even if the cron process crashes mid-send, the next tick won't double-send the same email. Then it dispatches via Resend, logs the message, and advances."*
+**Voiceover:** _"Every 5 minutes a Vercel cron ticks. It claims due enrollments with an atomic update — so even if the cron process crashes mid-send, the next tick won't double-send the same email. Then it dispatches via Resend, logs the message, and advances."_
 
 ### 1:30 — Onboarding flows (45s)
 
-**Voiceover:** *"When a deal closes, you publish an onboarding flow scoped to your app. You generate a per-contact URL. The contact opens it, marks steps complete. No login required."*
+**Voiceover:** _"When a deal closes, you publish an onboarding flow scoped to your app. You generate a per-contact URL. The contact opens it, marks steps complete. No login required."_
 
 **Action:** Open "Welcome to Acme" onboarding flow → click "Share" → show the generated `/o/[token]` URL → open the URL in an incognito tab → show the public viewer → click "Mark complete" on step 1.
 
-**Voiceover:** *"Progress is written automatically. CS doesn't re-walk them through steps they already saw."*
+**Voiceover:** _"Progress is written automatically. CS doesn't re-walk them through steps they already saw."_
 
 ### 2:15 — Compliance, by default (30s)
 
-**Voiceover:** *"Compliance isn't a checkbox here. CAN-SPAM mailing address is required before any campaign can send. Every email carries a per-contact unsubscribe link. Bounced and unsubscribed contacts auto-skip. Inbound replies and bounces pause every active enrollment."*
+**Voiceover:** _"Compliance isn't a checkbox here. CAN-SPAM mailing address is required before any campaign can send. Every email carries a per-contact unsubscribe link. Bounced and unsubscribed contacts auto-skip. Inbound replies and bounces pause every active enrollment."_
 
 **Action:** Show the demo contact "Mike Johnson" with status `unsubscribed`. Show his enrollment has `unsubscribed_at` set. Then show a real outbound message in `/dashboard/inbox` with the footer containing the unsubscribe link.
 
 ### 2:45 — Multi-tenant, briefly (15s)
 
-**Voiceover:** *"One workspace, many products. If you're an agency, each client gets a scoped workspace inside one account. If you're a multi-product SaaS, each product registers as an app."*
+**Voiceover:** _"One workspace, many products. If you're an agency, each client gets a scoped workspace inside one account. If you're a multi-product SaaS, each product registers as an app."_
 
 **Action:** Briefly show the app switcher in the sidebar.
 
 ### 3:00 — CTA
 
-**Voiceover:** *"That's the 3-minute tour. It's live, it's free, and it's open-source on GitHub. Link in the description. If you want a 15-minute walkthrough tailored to your stack, reply to my email and I'll send a calendar link."*
+**Voiceover:** _"That's the 3-minute tour. It's live, it's free, and it's open-source on GitHub. Link in the description. If you want a 15-minute walkthrough tailored to your stack, reply to my email and I'll send a calendar link."_
 
 **End card:** Logo + URL + GitHub link.
 
@@ -79,6 +81,7 @@ Use this when a prospect replies to a cold email saying "yes, show me". Don't us
 ### Minute 0–2 — Framing
 
 **What to say:**
+
 > "Before I show you the product, tell me about your current stack. What are you using for cold outbound? For CRM? For onboarding? Roughly how many seats? Roughly what does it cost per month?"
 
 Take notes. Don't show the product until they finish. This is the most important part of the demo — you learn what to emphasize.
@@ -86,6 +89,7 @@ Take notes. Don't show the product until they finish. This is the most important
 ### Minute 2–4 — Map their pain to the product
 
 **What to say:**
+
 > "OK so based on what you said, the part of BD AI that'll save you the most time is [X]. Let me show you that first, then I'll do the full tour."
 
 If they said Outreach + Userflow: lead with reply-aware pausing.
@@ -97,12 +101,14 @@ If they said "we use spreadsheets": lead with the contact pipeline + CSV import.
 Customize to their pain. Use the same demo workspace as Script 1.
 
 **Always show these 4 things:**
+
 1. The seam (reply → enrollment pause)
 2. The sequencer (build + launch a campaign in front of them, ~2 min)
 3. The onboarding flow (publish + open the `/o/[token]` URL)
 4. The compliance footer (the actual email that goes out, with the mailing address + unsubscribe link)
 
 **Skip these unless they ask:**
+
 - The diagnostics endpoint
 - The settings page
 - The team invites
@@ -111,9 +117,11 @@ Customize to their pain. Use the same demo workspace as Script 1.
 ### Minute 10–12 — Open the dashboard for them to drive
 
 **What to say:**
+
 > "OK, your turn. What would you want to see next?"
 
 Common requests:
+
 - "How do I import 5,000 contacts?" → show CSV import.
 - "Can I A/B test subject lines?" → be honest: not yet, Q1 2027.
 - "Does it integrate with Salesforce?" → no, but the schema is multi-tenant so a SFDC sync is a small build.
@@ -122,11 +130,13 @@ Common requests:
 ### Minute 12–14 — The close
 
 **What to say:**
+
 > "Three ways to go from here: (1) I'll send you a self-host setup link and a 30-minute office hours slot next week if you want to deploy it yourself; (2) you can sign up for the hosted version and I'll be your design partner contact for the first 30 days; (3) if now isn't the right time, no problem — I'll check back in 60 days. Which sounds right?"
 
 ### Minute 14–15 — Log the call
 
 Within 5 minutes of hanging up:
+
 - Log the call outcome in a `demo_calls` Supabase table.
 - Send the promised follow-up email (or the "check back in 60 days" breakup).
 - Update the prospect list with the new context.
@@ -179,13 +189,13 @@ Built for a 5-minute speaking slot. Cinematic, not interactive.
 
 ## Common objections + how to handle them
 
-| Objection | Response |
-|---|---|
-| "We already use Outreach and it works fine." | "Outreach is great for the SDR side. The question is what happens between a reply and the customer being onboarded. That's the seam. Let me show you." |
+| Objection                                                                 | Response                                                                                                                                                                                  |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "We already use Outreach and it works fine."                              | "Outreach is great for the SDR side. The question is what happens between a reply and the customer being onboarded. That's the seam. Let me show you."                                    |
 | "We're worried about deliverability — we tried Instantly and got burned." | "BD AI uses Resend, which has the best deliverability in the market right now. Plus the compliance is built in at the schema level — you literally can't send without a mailing address." |
-| "Open-source? We need a real vendor with an SLA." | "You can host it yourself on your own Supabase, OR use our hosted version with the same SLA as any other SaaS. The open-source part means you're not locked in." |
-| "How is this different from Apollo?" | "Apollo is a sales intelligence + outreach tool. We don't do data. We do the seam between outreach and onboarding. Different focus." |
-| "What about LinkedIn + SMS?" | "Q1 2027. The channel abstraction is in place. Email is wired today. Want to be a design partner and shape the LinkedIn integration?" |
-| "What if you guys shut down?" | "Open-source. You can self-host. The whole codebase is on GitHub. We could disappear tomorrow and you'd keep working." |
-| "What does it cost?" | "Free today. Per-seat pricing Q1 2027. Design partners get 50% off for life if they sign by [date]." |
-| "I need to think about it." | "Of course. I'll send a follow-up in 2 weeks with the design partner slots. Want me to put it on the calendar now?" |
+| "Open-source? We need a real vendor with an SLA."                         | "You can host it yourself on your own Supabase, OR use our hosted version with the same SLA as any other SaaS. The open-source part means you're not locked in."                          |
+| "How is this different from Apollo?"                                      | "Apollo is a sales intelligence + outreach tool. We don't do data. We do the seam between outreach and onboarding. Different focus."                                                      |
+| "What about LinkedIn + SMS?"                                              | "Q1 2027. The channel abstraction is in place. Email is wired today. Want to be a design partner and shape the LinkedIn integration?"                                                     |
+| "What if you guys shut down?"                                             | "Open-source. You can self-host. The whole codebase is on GitHub. We could disappear tomorrow and you'd keep working."                                                                    |
+| "What does it cost?"                                                      | "Free today. Per-seat pricing Q1 2027. Design partners get 50% off for life if they sign by [date]."                                                                                      |
+| "I need to think about it."                                               | "Of course. I'll send a follow-up in 2 weeks with the design partner slots. Want me to put it on the calendar now?"                                                                       |
