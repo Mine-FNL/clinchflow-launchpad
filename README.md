@@ -8,6 +8,7 @@ Cold-email sequences that **pause themselves the second a contact replies, bounc
 [![Stars](https://img.shields.io/github/stars/Mine-FNL/clinchflow-launchpad?style=social)](https://github.com/Mine-FNL/clinchflow-launchpad/stargazers)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > ⭐ **If this saves you a week of glue code, [star the repo](https://github.com/Mine-FNL/clinchflow-launchpad/stargazers)** — it's the fastest way to help the next builder find it.
 
@@ -147,7 +148,7 @@ Rate limiting lives at three layers:
 
 The webhook endpoints (`/api/webhooks/resend`, `/api/webhooks/resend-inbound`)
 are not rate-limited at the app layer — they require a valid Svix signature.
-The cron and diagnostics endpoints are both bearer-secret gated *and* rate
+The cron and diagnostics endpoints are both bearer-secret gated _and_ rate
 limited at 10 requests/minute per IP.
 
 ## Getting started
@@ -166,21 +167,21 @@ Copy `.env.example` to `.env.local` and fill in your values:
 cp .env.example .env.local
 ```
 
-| Variable | Required for | Notes |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Everything | Fail-fast if missing |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Everything | Fail-fast if missing |
-| `SUPABASE_SERVICE_ROLE_KEY` | `/o/[token]`, `/u/[token]`, `/invite/[token]`, both webhooks, the cron, `/api/diagnostics` | Server-only — never ship to the browser |
-| `RESEND_API_KEY` | Sending email | Sending is disabled until both Resend vars are set |
-| `RESEND_FROM_EMAIL` | Sending email | |
-| `RESEND_FROM_NAME` | — | Optional friendly sender name |
-| `RESEND_WEBHOOK_SECRET` | `/api/webhooks/resend` | The `whsec_…` secret from Resend; the endpoint returns 500 when unset |
-| `RESEND_INBOUND_WEBHOOK_SECRET` | `/api/webhooks/resend-inbound` | Optional — only needed for Resend Inbound replies |
-| `CRON_SECRET` | `/api/cron/sequencer` | The route returns 503 when unset |
-| `NEXT_PUBLIC_APP_URL` | Share links, sitemap, robots | Optional; falls back to `http://localhost:3000` |
-| `DIAGNOSTICS_TOKEN` | `/api/diagnostics` | Optional; unset disables the endpoint (503) |
-| `NEXT_PUBLIC_SENTRY_DSN` | Error monitoring | Optional; the SDK is a no-op when unset |
-| `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Error monitoring | Optional |
+| Variable                                                                                   | Required for                                                                               | Notes                                                                 |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`                                                                 | Everything                                                                                 | Fail-fast if missing                                                  |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`                                                            | Everything                                                                                 | Fail-fast if missing                                                  |
+| `SUPABASE_SERVICE_ROLE_KEY`                                                                | `/o/[token]`, `/u/[token]`, `/invite/[token]`, both webhooks, the cron, `/api/diagnostics` | Server-only — never ship to the browser                               |
+| `RESEND_API_KEY`                                                                           | Sending email                                                                              | Sending is disabled until both Resend vars are set                    |
+| `RESEND_FROM_EMAIL`                                                                        | Sending email                                                                              |                                                                       |
+| `RESEND_FROM_NAME`                                                                         | —                                                                                          | Optional friendly sender name                                         |
+| `RESEND_WEBHOOK_SECRET`                                                                    | `/api/webhooks/resend`                                                                     | The `whsec_…` secret from Resend; the endpoint returns 500 when unset |
+| `RESEND_INBOUND_WEBHOOK_SECRET`                                                            | `/api/webhooks/resend-inbound`                                                             | Optional — only needed for Resend Inbound replies                     |
+| `CRON_SECRET`                                                                              | `/api/cron/sequencer`                                                                      | The route returns 503 when unset                                      |
+| `NEXT_PUBLIC_APP_URL`                                                                      | Share links, sitemap, robots                                                               | Optional; falls back to `http://localhost:3000`                       |
+| `DIAGNOSTICS_TOKEN`                                                                        | `/api/diagnostics`                                                                         | Optional; unset disables the endpoint (503)                           |
+| `NEXT_PUBLIC_SENTRY_DSN`                                                                   | Error monitoring                                                                           | Optional; the SDK is a no-op when unset                               |
+| `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | Error monitoring                                                                           | Optional                                                              |
 
 ### 3. Apply the database schema
 
@@ -273,21 +274,30 @@ and the sequencer sends exclusively through Resend.
 
 ## Scripts
 
-| Command                 | Description                          |
-| ----------------------- | ------------------------------------ |
-| `npm run dev`           | Start the dev server                 |
-| `npm run build`         | Production build                     |
-| `npm run start`         | Start the production server          |
-| `npm run lint`          | ESLint (`--max-warnings=0`)          |
-| `npm run typecheck`     | `tsc --noEmit`                       |
-| `npm test`              | Run Vitest unit tests once           |
-| `npm run test:watch`    | Run Vitest in watch mode             |
-| `npm run test:coverage` | Run tests + v8 coverage (gated)      |
-| `npm run format`        | Prettier write                       |
-| `npm run format:check`  | Prettier check (used in CI)          |
-| `npm run db:types`      | Generate Supabase TypeScript types   |
+| Command                 | Description                        |
+| ----------------------- | ---------------------------------- |
+| `npm run dev`           | Start the dev server               |
+| `npm run build`         | Production build                   |
+| `npm run start`         | Start the production server        |
+| `npm run lint`          | ESLint (`--max-warnings=0`)        |
+| `npm run typecheck`     | `tsc --noEmit`                     |
+| `npm test`              | Run Vitest unit tests once         |
+| `npm run test:watch`    | Run Vitest in watch mode           |
+| `npm run test:coverage` | Run tests + v8 coverage (gated)    |
+| `npm run format`        | Prettier write                     |
+| `npm run format:check`  | Prettier check (used in CI)        |
+| `npm run db:types`      | Generate Supabase TypeScript types |
 
-## Production hardening
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request:
+
+- **`lint-and-typecheck`** on `ubuntu-latest` — install, format check, lint,
+  typecheck, coverage-gated tests, production build.
+- **`macos-self-hosted`** on the self-hosted `agent3-mbp-clinchflow-ci` runner
+  (`self-hosted`, `macOS`, `ARM64`, `clinchflow-ci`) — the same checks on macOS
+  ARM64. Fork pull requests are skipped so untrusted code never runs on the
+  runner.## Production hardening
 
 What's already locked down in `next.config.ts` + the codebase:
 
@@ -427,3 +437,7 @@ Things you (the operator) still need to handle outside the codebase:
 - Swap the in-memory rate-limit store for Upstash / Vercel KV if you deploy
   to multiple regions and need hard guarantees
 - LinkedIn and SMS are enum values only — no provider, no send path
+
+## License
+
+MIT — see [LICENSE](LICENSE).

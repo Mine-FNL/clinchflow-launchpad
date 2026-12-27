@@ -2,6 +2,7 @@
   "name": "bd-ai",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "BD AI — embeddable business-development outreach + onboarding for the SaaS products you ship.",
   "scripts": {
     "dev": "next dev",
