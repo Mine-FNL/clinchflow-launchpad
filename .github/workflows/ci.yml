@@ -36,3 +36,46 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
         run: npm run build
+
+  macos-self-hosted:
+    name: macOS ARM64 (self-hosted)
+    runs-on: [self-hosted, macOS, ARM64, clinchflow-ci]
+    timeout-minutes: 30
+    # Fork PRs stay gated by the GitHub-hosted job. Never execute untrusted
+    # fork code on the self-hosted runner.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+    # One laptop, one runner: supersede queued runs instead of piling up.
+    concurrency:
+      group: macos-self-hosted-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Clean stale build output
+        run: rm -rf .next
+
+      - name: Install
+        run: npm ci
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test (with coverage gate)
+        run: npm run test:coverage
+
+      - name: Build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+        run: npm run build
