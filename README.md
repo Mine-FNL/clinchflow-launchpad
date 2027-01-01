@@ -9,6 +9,7 @@ Cold-email sequences that **pause themselves the second a contact replies, bounc
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20RLS-3ECF8E?logo=supabase&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Mine-FNL/clinchflow-launchpad)](https://github.com/Mine-FNL/clinchflow-launchpad/releases/latest)
 
 > ⭐ **If this saves you a week of glue code, [star the repo](https://github.com/Mine-FNL/clinchflow-launchpad/stargazers)** — it's the fastest way to help the next builder find it.
 
