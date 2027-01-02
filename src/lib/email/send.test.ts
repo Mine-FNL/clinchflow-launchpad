@@ -181,6 +181,19 @@ describe("sendEmail — Resend API response handling", () => {
     expect(result.error).toBe("ECONNREFUSED");
   });
 
+  it("returns unknown_error when fetch rejects with a non-Error value", async () => {
+    const fetchMock = vi.fn().mockRejectedValue("socket hang up");
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await sendEmail({
+      to: "user@example.com",
+      subject: "Test",
+      html: "<p>test</p>",
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe("unknown_error");
+  });
+
   it("uses email.fromName when provided (overrides env RESEND_FROM_NAME)", async () => {
     process.env.RESEND_FROM_NAME = "Default Brand";
     let capturedBody: string | undefined;

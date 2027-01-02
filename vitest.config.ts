@@ -22,15 +22,16 @@ export default defineConfig({
       // tests buys us very little signal relative to the maintenance).
       include: ["src/lib/**/*.ts"],
       exclude: ["src/lib/**/*.test.ts", "src/lib/supabase/database.types.ts"],
-      // Floor thresholds — if these drop, something was deleted without
-      // updating the tests. They are intentionally conservative because
-      // we don't unit-test the Supabase / Next glue (only the helpers).
-      // Tune up only when more helpers gain dedicated test coverage.
+      // Floor thresholds sitting just under the measured totals
+      // (lines 100%, statements 99.14%, functions 100%, branches 98.76%).
+      // If these drop, something lost its tests. The remaining uncovered
+      // lines are defensive branches that real inputs cannot reach
+      // (rate-limit.ts:41/54, email/render.ts:74).
       thresholds: {
-        lines: 60,
-        functions: 55,
-        branches: 55,
-        statements: 60,
+        lines: 99,
+        functions: 99,
+        branches: 97,
+        statements: 98,
       },
     },
   },

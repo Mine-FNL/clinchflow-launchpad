@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isWithinSendWindow, parseDays, WEEKDAY_ORDER } from "./send-window";
+import {
+  describeMomentInTimezone,
+  isWithinSendWindow,
+  parseDays,
+  WEEKDAY_ORDER,
+} from "./send-window";
 
 const FULL_WEEK = "mon,tue,wed,thu,fri,sat,sun";
 
@@ -253,5 +258,43 @@ describe("isWithinSendWindow", () => {
       days: FULL_WEEK,
     });
     expect(decision).toMatchObject({ allowed: false, reason: "outside_hours" });
+  });
+});
+
+describe("describeMomentInTimezone — malformed Intl output guards", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const at = new Date("2026-05-12T08:30:00Z");
+
+  it("returns null when the hour part is missing", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([
+      { type: "weekday", value: "Tue" },
+    ]);
+    expect(describeMomentInTimezone(at, "Asia/Qatar")).toBeNull();
+  });
+
+  it("returns null when the weekday part is missing", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([
+      { type: "hour", value: "11" },
+    ]);
+    expect(describeMomentInTimezone(at, "Asia/Qatar")).toBeNull();
+  });
+
+  it("returns null when the hour is not a finite number", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([
+      { type: "hour", value: "--" },
+      { type: "weekday", value: "Tue" },
+    ]);
+    expect(describeMomentInTimezone(at, "Asia/Qatar")).toBeNull();
+  });
+
+  it("returns null when the weekday is not a recognised day code", () => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([
+      { type: "hour", value: "11" },
+      { type: "weekday", value: "Foo" },
+    ]);
+    expect(describeMomentInTimezone(at, "Asia/Qatar")).toBeNull();
   });
 });

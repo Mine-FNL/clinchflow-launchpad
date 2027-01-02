@@ -58,4 +58,17 @@ describe("stripQuotedReply", () => {
     const body = "On Tue someone wrote:\n> stuff\n\nMy reply down here";
     expect(stripQuotedReply(body)).toBe("");
   });
+
+  it("keeps the earliest trigger when a blank-line quote run appears later", () => {
+    // The "On … wrote:" divider appears before the blank-line `>` run, so the
+    // cut point must stay at the earlier divider.
+    const body = [
+      "Reply text.",
+      "On Tue, May 12, 2026 at 9:00 AM Jane <jane@example.com> wrote:",
+      "> quoted inline",
+      "",
+      "> quoted later",
+    ].join("\n");
+    expect(stripQuotedReply(body)).toBe("Reply text.");
+  });
 });
